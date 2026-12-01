@@ -96,7 +96,7 @@ table.mini td,table.mini th{border-bottom:1px solid var(--line);padding:5px 4px;
   <nav id="tabs">
     <button data-t="nippo" class="on">作業日報</button>
     <button data-t="ky">KY</button>
-    <button data-t="juki">重機点検</button>
+    <button data-t="juki">点検</button>
     <button data-t="load">積載管理</button>
   </nav>
 </header>
@@ -161,13 +161,14 @@ table.mini td,table.mini th{border-bottom:1px solid var(--line);padding:5px 4px;
   </div>
 </section>
 
-<!-- ================= 重機点検 ================= -->
+<!-- ================= 日常点検 ================= -->
 <section id="t-juki" class="hidden">
   <div class="card">
-    <h2>重機始業前日常点検</h2>
-    <div class="note">機械ごとに、点検して異常がなければ「全項目良好」を押すだけです。不良があれば項目をタップして×にします。月ごとの点検記録表は下のボタンで印刷できます。</div>
+    <h2>日常点検</h2>
+    <div class="note">点検して異常がなければ「全項目良好」を押すだけです。不良があれば「項目を見る」から項目をタップして×にします。点検する機械・設備は⚙設定の「点検表」で追加できます。</div>
     <label class="f">点検者</label><input type="text" id="jkBy">
     <div id="jkList"></div>
+    <div class="btns" style="margin-top:8px"><button class="btn p" id="jkPrintAll">今月の点検表を全部 印刷/PDF</button></div>
   </div>
 </section>
 
@@ -214,10 +215,12 @@ table.mini td,table.mini th{border-bottom:1px solid var(--line);padding:5px 4px;
     <div class="note">1行に1人（「氏名,会社名」の形。会社名を省くと筒賀建設㈱）</div>
     <textarea id="sMembers" style="min-height:110px"></textarea>
   </div>
-  <div class="card">
-    <h2>重機</h2>
-    <div class="note">1行に1台（例：バックホウ 0.45m3 クレーン機能付）</div>
-    <textarea id="sMachines" style="min-height:80px"></textarea>
+  <div class="card" id="ipCard">
+    <h2>点検表（点検する機械・設備）</h2>
+    <div class="note">この現場で毎日点検する機械・設備を登録します。種類を選ぶと、その点検表（重機・玉掛け用具・地山掘削・足場・発電機・フィニッシャ・ローラー・ブレーカ・不整地運搬車・切土防護柵・安全帯/親綱）の項目で点検・印刷できます。同じ種類を何台でも登録できます。</div>
+    <div id="ipList" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:6px"><div><select id="ipKind"></select></div><div style="flex:.5"><button class="btn s p" id="ipAdd" style="width:100%;height:38px">＋追加</button></div></div>
+    <datalist id="models"></datalist>
   </div>
   <div class="card">
     <h2>積載管理の車両台帳</h2>
@@ -498,8 +501,6 @@ const COORD_TAG = {
 };
 const COORD_NONE = "足元と周囲の状況を確認し、各自の作業範囲を守って作業すること";
 const COORD_MULTI = "複数の作業を同時に行うため、作業前に互いの作業範囲と手順を確認すること";
-// 重機点検タブで「本日使用」と判定する機械名のキーワード
-const MC_TAG = {heavy:["バックホウ","ユンボ","ショベル","ローラ","ブルドーザ","クレーン","重機","杭打"],elec:["発電機"],heat:["発電機"]};
 // 休日：筒賀建設㈱ 年間休日カレンダー（R8.4.1～R9.3.31）の赤字の日。設定の「休日カレンダー」で画面から直せる（DB.set.holidays）
 // R9.4月以降は次年度のカレンダーが出るまでの仮（日曜・祝日のみ）
 const HOLIDAYS = [
@@ -511,7 +512,72 @@ const HOLIDAYS = [
   "2027-04-04","2027-04-11","2027-04-18","2027-04-25","2027-04-29",
   "2027-05-02","2027-05-03","2027-05-04","2027-05-05","2027-05-09","2027-05-16","2027-05-23","2027-05-30"
 ];
+// 日常点検の種類：reference/点検表.xlsx の各シートの項目。
+//   items は [箇所(大), 箇所(小), 点検内容] のように最後が点検内容。印刷時に同じ箇所は縦に結合する
+//   tag … その日の作業の性質がこれを含めば「今日使用」と表示（無ければ表示しない）
+const INSP = {
+  heavy:{label:"重機（バックホウ等）",title:"重機始業前日常点検記録表",nameLabel:"機械名",tag:"heavy",items:null},
+  sling:{label:"玉掛け用具",title:"玉掛け用具日常点検表",tag:"lift",remarks:true,items:[
+    ["１よりの間で素線数の１０％以上の素線が切断していないか？"],["直径の減少が公称径の７％を越えていないか？"],["キンクしていないか？"],
+    ["著しい形くずれや腐食はしてないか？"],["サツマ部分の素線が切断し損傷しているものはないか？"],["シャックル、クリップ等、変形や亀裂はないか？"]]},
+  jiyama:{label:"地山掘削",title:"地山掘削日常点検表",remarks:true,items:[
+    ["掘削面の勾配は適正か？"],["法肩、掘削面にひび割れは見受けられないか？"],["落石、崩壊のおそれはないか？"],["掘削土を法肩に積んでいないか？"],
+    ["掘削場所に「関係者以外立入禁止」の措置及び表示がなされているか？"],["法肩の崩壊により重機等が転落するおそれはないか？"]]},
+  ashiba:{label:"足場",title:"足場日常点検表",items:[
+    ["手摺","手摺の高さは９０ｃｍ以上あるか？"],["手摺","中ざんはあるか？"],["手摺","手摺の緊結はしっかりしているか？"],["手摺","踊り場、通路等の突き当たりの部分にも手摺はあるか？"],
+    ["床材","床幅は４０ｃｍ以上であるか？"],["床材","隙間は３ｃｍ以下であるか？"],["床材","滑動防止はしてあるか？"],["床材","重ね合わせはブラケット上であるか？"],
+    ["床材","はねだし部分は２０ｃｍ以下であるか？"],["床材","材料、工具等必要でないものを置いていないか？"]]},
+  gen:{label:"発電機",title:"発電機日常点検記録表",nameLabel:"機械名",tag:"elec",items:[
+    ["移動用発電設備","原動機","燃料油、潤滑油、冷却水の量、汚れ"],["移動用発電設備","原動機","漏れ、異音、異臭、振動、過熱"],["移動用発電設備","原動機","排気色、各部ドレーン、バッテリー液量"],
+    ["移動用発電設備","原動機","電圧、ファンベルトのゆるみ、損傷"],["移動用発電設備","原動機","各継電器の動作状況"],
+    ["移動用発電設備","発電機","異音、異臭、振動、過熱"],["移動用発電設備","発電機","電圧、電流、周波数"],["移動用発電設備","発電機","端子接続部の過熱、変色"],
+    ["移動用発電設備","発電機","接地線接続部のゆるみ"],["移動用発電設備","発電機","汚損、異物のかみこみ"],["移動用発電設備","発電機","整流子と刷子の接触、通風状態"],
+    ["配線設備","分電盤等","取付状態、扉の開放、破損"],["配線設備","分電盤等","接地の状態、電圧、取扱者の表示"],
+    ["配線設備","開閉器・遮断器","回路先表示、タコ足配線の有無"],["配線設備","開閉器・遮断器","漏電遮断器の動作テスト"],["配線設備","開閉器・遮断器","容量、ヒューズの適否、刃部の接触"],
+    ["配線設備","開閉器・遮断器","加熱、変色、破損、端子の締付、露出"],["配線設備","配線","被覆の損傷、配線場所の適否"],["配線設備","配線","電線の種類、配線の状態"]]},
+  finisher:{label:"アスファルトフィニッシャ",title:"アスファルトフィニッシャ日常点検記録表",nameLabel:"機械名",tag:"heavy",items:[
+    ["ラジエータ/ホース/キャップ","冷却水の量 汚れ 水洩れ"],["エンジンオイル","油量 油洩れ"],["エンジン全般","始動性 セルモータ 異音 排気色 排気音"],
+    ["動力伝達・操向全般","作動 亀裂 損傷 異音"],["タイヤ","亀裂 損傷 異音"],["作動油","油量 油洩れ"],["フィーダ・スクリュ・ホッパ","作動 磨耗 亀裂 損傷"],
+    ["段差修正装置","作動 具合 損傷"],["パーキングブレーキ","作動 きき"],["ハンドル/レバー","作動 遊び ストローク 損傷 磨耗"],
+    ["警報装置","作動（充電/水温/油量/油圧/警報）他"],["各スイッチ類","作動（ライト/ワイパ）他"],["車体全般","亀裂 損傷 弛み"]]},
+  roller:{label:"ロードローラー",title:"ロードローラー日常点検記録表",nameLabel:"機械名",tag:"heavy",items:[
+    ["エンジン","クランクケース","油量はよいか。"],["エンジン","ラジエータ","水は十分か。フィンの目詰まり、水漏れはないか。"],["エンジン","ファンベルト","張りはよいか。損傷はないか。"],
+    ["エンジン","ゲージ","作動はよいか。損傷はないか。"],["エンジン","燃料系統","漏れはないか。"],["エンジン","潤滑油系統","漏れはないか。"],
+    ["シャーシ及び動力伝達装置","主クラッチまたはトルクコンバータ","作動はよいか。"],["シャーシ及び動力伝達装置","トランスミッション","作動はよいか。"],
+    ["シャーシ及び動力伝達装置","逆転機","作動はよいか。"],["シャーシ及び動力伝達装置","ステアリング","作動はよいか。ハンドルの遊びは適当か。"],
+    ["シャーシ及び動力伝達装置","ブレーキ","効きはよいか。ペダル、レバーの調整はよいか。"],["シャーシ及び動力伝達装置","ゲージ","作動はよいか。"],
+    ["シャーシ及び動力伝達装置","ファイナルドライブ","作動はよいか。"],["シャーシ及び動力伝達装置","シャーシ・フレーム","給油脂はよいか。"],
+    ["保安装置","灯火装置","点灯、点滅、切り換えはよいか。"],["保安装置","警報機","作動はよいか。"],["保安装置","バックミラー","方向はよいか。損傷はないか。"]]},
+  breaker:{label:"ブレーカ",title:"ブレーカ始業前点検表",nameLabel:"型式",tag:"heavy",remarks:true,items:[
+    ["ブレーカ上部","ガス漏れ接続部緩み、取付"],["ブレーカ下部","亀裂、損傷、摩耗、取付、チゼルしゅう動部ブシュ摩耗、油漏れ、給脂"],
+    ["アキュムレーター","打撃の異常（ホース振れ、むら打ち、異音）、油漏れ"],["チゼル保持ピン","亀裂、変形、摩耗"],["チゼル保持ピン用抜止めピン","亀裂、変形、摩耗"],
+    ["チゼル","亀裂、変形、摩耗"],["配管（ホース類、高圧パイプ）","亀裂、損傷、老化、ひび割れ、ねじれ、油漏れ、取付"]]},
+  futeichi:{label:"不整地運搬車",title:"不整地運搬車始業前日常点検記録表",nameLabel:"機械名",tag:"heavy",items:[
+    ["エンジン","冷却装置（ファンベルトを含む）","冷却水の量 汚れ 水洩れ"],["エンジン","潤滑油系統・フィルタ（オイル・燃料・エアー）","油量 油洩れ"],
+    ["エンジン","電装品・バッテリー","始動性 セルモータ 異音 排気色 排気音"],["エンジン","エンジンの調子","異音、かかり具合、排気色、加減速の調子"],
+    ["足回り","履帯・ローラ・誘導輪","張り、摩耗、損傷、亀裂、ガタ、振れ、給油脂"],["足回り","起動輪・駆動装置","異音、摩耗、損傷、空気圧、取付のゆるみ"],
+    ["足回り","シャシ・フレーム等","亀裂、変形、曲がり、損傷、緩衝装置の良否、給油脂"],
+    ["動力伝達機構","主クラッチ、伝達クラッチ","作動、咬み合い、遊び、ガタ、摩耗、滑り、異音"],["動力伝達機構","速度変換装置（トランスミッション）","作動、異音、油量、もれ、レバーの遊び、ガタ"],
+    ["動力伝達機構","プロペラシャフト・伝導チェーン","振れ、曲がり、ガタ、伸び、損傷、給油脂"],
+    ["操縦装置","操向装置、操向ハンドル","作動、衝撃、油量、もれ、汚れ、給油脂"],["操縦装置","レバー・ペダル・ロック","遊び、ガタ、踏みしろ、曲がり、変形、ロック"],
+    ["操縦装置","ブレーキ（駐車ブレーキ含む）","効き、ライニングの摩耗、ロック"],
+    ["油圧装置","油圧ポンプ・油圧モータ・P.T.O","油量、もれ、汚れ、異音、振動、発熱"],["油圧装置","油圧タンク、配管、ホース","フィルタの汚れ、ゆるみ、損傷、油量、もれ"],
+    ["ダンプ装置","操作レバー・ペダル（バルブを含む）","ガタ、曲がり、変形、油漏れ"],["ダンプ装置","油圧シリンダ・ロッド","作動、油漏れ、ゆるみ、損傷、異音"],
+    ["ダンプ装置","荷台（降下防止装置を含む）","変形、損傷、あおり、ハッカの摩耗、ガタ、降下防止装置の欠落"],
+    ["その他","灯火装置、警報機、方向指示器","作動、破損、警報音、配線のゆるみ、損傷"],["その他","各種計器、警報灯、ボルト・ピン","作動、破損、ゆるみ、欠落"]]},
+  kirido:{label:"切土防護柵",title:"切土防護柵日常点検表",remarks:true,items:[
+    ["使用材料（親杭、矢板、ネット）に著しい変形、腐食、損傷はないか？"],["背面土砂は2ｍ以下か？"],["中詰め土の沈下はないか？"],
+    ["土留め板、ネットの固定に緩みはないか？"],["親杭の鉛直度に著しい偏移はないか？"],["防護柵に無理な荷重をかけていないか？"]]},
+  belt:{label:"安全帯・親綱",title:"安全帯・親綱点検表",remarks:true,items:[
+    ["安全帯","ベルトに傷はないか？"],["安全帯","ロープに傷、摩耗はないか？"],["安全帯","ロープの取付部に異常はないか？"],["安全帯","フックの機能は正常か？"],
+    ["安全帯","シャックルの機能は正常か？"],["安全帯","ロリップの機能は正常か？"],
+    ["親綱","ロープの二点取りは確実か？"],["親綱","ロープに傷、摩耗はないか？"],["親綱","ロープの強度に問題はないか？"],
+    ["親綱","ロープの取付部に異常はないか？（アンカー、立木等）"],["親綱","ロープの取付部の強度に問題はないか？"]]}
+};
+// 会社の機械（点検表.xlsx の選択肢から）：機械名の入力候補
+const MODELS = ["SK225R","PC138US","ZAXIS135","CAT312","CAT303","CAT303CCR","CAT305","CAT313DCR","MM30CR","MM05","SH125","ZX35U","U30","ハンドローラー","タイヤローラー","MKB150","MKB500 N","MKB900 N","MKB1200","MKB1500 V","MST-600VD","発動発電機 45kVA"];
 const JUKI_ITEMS = [["ラジエータ/ホース/キャップ","冷却水の量 汚れ 水洩れ"],["エンジンオイル","油量 油洩れ"],["エンジン全般","始動性 セルモータ 異音 排気色 排気音"],["動力伝達・操向全般","作動 亀裂 損傷 異音"],["キャタ/ローラ/アイドラ","張り具合 作動 磨耗 ガタ 油洩れ"],["作動油","油量 油洩れ"],["油圧シリンダ/ロッド","油洩れ 擦傷 亀裂 変形 作動"],["バケット/ブレード/アタッチメント","磨耗 亀裂 損傷"],["セーフティロック","作動"],["ハンドル/レバー","作動 遊び ストローク 損傷 磨耗"],["警報装置","作動（充電/水温/油量/油圧/警報）他"],["各スイッチ類","作動（ライト/ワイパ）他"],["車体全般","亀裂 損傷 弛み"]];
+INSP.heavy.items = JUKI_ITEMS;
 
 /* ===================== 保存 ===================== */
 const KEY="tsutsuga-genba-v1";
@@ -520,6 +586,8 @@ function norm(d){
   // 以前の版の新規入場者教育のデータは使わないので消す
   delete d.entrants;delete d.set.eduItems;delete d.set.hospital;
   if(!(d.set.cars||"").trim())d.set.cars=CARS_DEFAULT;
+  // 以前の「重機」一覧（1行1台）を点検対象の一覧に移す
+  if(!d.set.insp){d.set.insp=(d.set.machines||"").split("\n").map(x=>x.trim()).filter(Boolean).map(n=>({kind:/発電機/.test(n)?"gen":"heavy",name:n}));d.set.insp.push({kind:"sling",name:"玉掛け用具"})}
   return d;
 }
 function load(){
@@ -527,7 +595,7 @@ function load(){
   return norm(d||{days:{},set:{
     project:PROJECT_DEFAULT,inst:"佐々木 晃史",agent:"佐々木 晃史",chief:"佐々木 晃史",patrol:"佐々木 晃史",stamp:true,
     members:"佐々木 晃史\n池田 一也",
-    machines:"バックホウ 0.45m3 クレーン機能付\n発動発電機 45kVA",
+    insp:[{kind:"heavy",name:"バックホウ 0.45m3 クレーン機能付"},{kind:"gen",name:"発動発電機 45kVA"},{kind:"sling",name:"玉掛け用具"}],
     cars:CARS_DEFAULT,items:"土砂,大型土のう,再生砕石,撤去土砂,高密度PE管",key:""}});
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast("保存に失敗しました")}}
@@ -561,7 +629,8 @@ function nextPlan(s){
 function nextText(s){const n=nextPlan(s);if(!n)return "";const d=parse(n.date);return (d.getMonth()+1)+"月"+d.getDate()+"日（"+"日月火水木金土"[d.getDay()]+"）　"+n.works.join("、")}
 function tagsOf(ws){const W=worksDB();return uniq(ws.flatMap(k=>(W[k]&&W[k].tg)||[]))}
 function ckApplicable(works){const t=tagsOf(works);return new Set([...CK_BASE,...t.flatMap(x=>CK_TAG[x]||[])])}
-function mcUsed(name,works){const t=tagsOf(works);return t.some(x=>(MC_TAG[x]||[]).some(k=>name.includes(k)))}
+// 点検対象が今日の作業で使われるか（true/false、判定しない種類は null）
+function inspUse(e,works){const k=INSP[e.kind];if(!k||!k.tag)return null;const t=tagsOf(works);return t.includes(k.tag)||(k.tag==="elec"&&t.includes("heat"))}
 // 巡視チェックを作業に合わせて付ける（×は残す）。対象外の分類は備考用に返す
 function applyChecks(D){
   const ap=ckApplicable(D.works);
@@ -603,8 +672,8 @@ function renderAll(){
   renderLoads();
   // 設定
   $("sProject").value=S.project;$("sInst").value=S.inst;$("sAgent").value=S.agent;$("sChief").value=S.chief;$("sPatrol").value=S.patrol;$("sStamp").checked=!!S.stamp;
-  $("sMembers").value=S.members;$("sMachines").value=S.machines;$("sCars").value=S.cars;$("sItems").value=S.items;$("sKey").value=S.key||"";
-  renderPlan();renderWk();renderHd();
+  $("sMembers").value=S.members;$("sCars").value=S.cars;$("sItems").value=S.items;$("sKey").value=S.key||"";
+  renderPlan();renderWk();renderIp();renderHd();
 }
 /* ---------- 工種と定型文 ---------- */
 let WK_OPEN=null; // 開いている工種名
@@ -693,16 +762,23 @@ function renderChecks(){
   for(const side of ["L","R"])for(const [g,its] of CHECKS[side]){h+=`<div class="ckg">${g}</div>`;its.filter(Boolean).forEach(t=>{const k=g+"|"+t,v=D.checks[k]||"";h+=`<div>${t}</div><button class="ckb ${v==="○"?"o":v==="×"?"x":""}" data-ck="${esc(k)}">${v}</button>`})}
   $("checks").innerHTML=h;
 }
-function machines(){return (DB.set.machines||"").split("\n").map(s=>s.trim()).filter(Boolean)}
+function insps(){return DB.set.insp||[]}
+function inspItems(e){return (INSP[e.kind]||INSP.heavy).items}
+function renderIp(){
+  $("ipKind").innerHTML=Object.keys(INSP).map(k=>`<option value="${k}">${INSP[k].label}</option>`).join("");
+  $("models").innerHTML=MODELS.map(m=>`<option value="${esc(m)}">`).join("");
+  $("ipList").innerHTML=insps().map((e,i)=>`<div class="crew"><div class="spread"><span class="note">${INSP[e.kind].label}</span><button class="btn s w" data-ipdel="${i}">削除</button></div>
+    <label class="f">${INSP[e.kind].nameLabel||"名前（場所など）"}</label><input type="text" list="models" data-ipname="${i}" value="${esc(e.name)}"></div>`).join("")||"<div class='note'>まだ登録がありません</div>";
+}
 function members(){return (DB.set.members||"").split("\n").map(s=>s.trim()).filter(Boolean).map(s=>{const [n,c]=s.split(/[,，]/);return {name:n.trim(),co:(c||"筒賀建設㈱").trim()}})}
 function cars(){return (DB.set.cars||"").split("\n").map(s=>s.trim()).filter(Boolean).map(s=>{const a=s.split(/[,，]/).map(x=>x.trim());return {no:a[0],gross:+a[1]||0,tare:+a[2]||0,max:+a[3]||0,co:a[4]||"",type:a[5]||""}})}
 function renderJuki(){
   const D=day();
-  $("jkList").innerHTML=machines().map((m,mi)=>{const r=D.juki[m]||{};const done=Object.keys(r).length===JUKI_ITEMS.length;const bad=Object.values(r).includes("×");const use=mcUsed(m,D.works);
-    return `<div class="crew ${use?"":"off"}"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><div><b>${esc(m)}</b><br><span class="note">${use?"今日の作業で使用":"今日の作業では使用予定なし"}</span></div>
+  $("jkList").innerHTML=insps().map((e,mi)=>{const m=e.name,IT=inspItems(e);const r=D.juki[m]||{};const done=Object.keys(r).length===IT.length;const bad=Object.values(r).includes("×");const use=inspUse(e,D.works);
+    return `<div class="crew ${use===false?"off":""}"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><div><b>${esc(m)}</b><br><span class="note">${INSP[e.kind].label}${use===null?"":use?"　今日の作業で使用":"　今日の作業では使用予定なし"}</span></div>
       <span class="${bad?"ng":done?"ok":""}">${bad?"不良あり":done?"良好":"未点検"}</span></div>
-      <div class="btns" style="margin:6px 0"><button class="btn s p" data-jall="${mi}">全項目良好</button><button class="btn s" data-jopen="${mi}">項目を見る</button><button class="btn s" data-jclr="${mi}">クリア</button></div>
-      <div class="ck ${D._open===mi?"":"hidden"}">${JUKI_ITEMS.map((it,ii)=>`<div style="font-size:13px">${it[0]}<br><span class="note">${it[1]}</span></div><button class="ckb ${r[ii]==="✓"?"o":r[ii]==="×"?"x":""}" data-jk="${mi}|${ii}">${r[ii]||""}</button>`).join("")}</div></div>`}).join("");
+      <div class="btns" style="margin:6px 0"><button class="btn s p" data-jall="${mi}">全項目良好</button><button class="btn s" data-jopen="${mi}">項目を見る</button><button class="btn s" data-jclr="${mi}">クリア</button><button class="btn s" data-jprint="${mi}">今月の表を印刷</button></div>
+      <div class="ck ${D._open===mi?"":"hidden"}">${IT.map((it,ii)=>`<div style="font-size:13px">${it.length>1?`<span class="note">${esc(it.slice(0,-1).join(" / "))}</span><br>`:""}${esc(it[it.length-1])}</div><button class="ckb ${r[ii]==="✓"?"o":r[ii]==="×"?"x":""}" data-jk="${mi}|${ii}">${r[ii]||""}</button>`).join("")}</div></div>`}).join("");
 }
 function judge(car,kg){const c=cars().find(x=>x.no===car);if(!c||!kg)return null;const total=c.tare+kg;return {c,total,ok:kg<=c.max&&total<=c.gross}}
 function renderLoads(){
@@ -817,10 +893,12 @@ document.addEventListener("click",e=>{
   if(b.dataset.ck){const k=b.dataset.ck,v=D.checks[k]||"";D.checks[k]=v===""?"○":v==="○"?"×":"";save();renderChecks();return}
   if(b.dataset.m){const m=b.dataset.m,K=D.ky;K.members=K.members.includes(m)?K.members.filter(x=>x!==m):[...K.members,m];K.num=K.members.length||K.num;save();renderAll();return}
   if(b.dataset.del){D.crews.splice(+b.dataset.del,1);save();renderCrews();return}
-  if(b.dataset.jall){const m=machines()[+b.dataset.jall];D.juki[m]={};JUKI_ITEMS.forEach((_,i)=>D.juki[m][i]="✓");D.jukiBy=$("jkBy").value;save();renderJuki();toast(m+"：良好で記録");return}
+  if(b.dataset.jall){const e=insps()[+b.dataset.jall],m=e.name;D.juki[m]={};inspItems(e).forEach((_,i)=>D.juki[m][i]="✓");D.jukiBy=$("jkBy").value;save();renderJuki();toast(m+"：良好で記録");return}
   if(b.dataset.jopen){const i=+b.dataset.jopen;D._open=D._open===i?null:i;renderJuki();return}
-  if(b.dataset.jclr){const m=machines()[+b.dataset.jclr];delete D.juki[m];save();renderJuki();return}
-  if(b.dataset.jk){const [mi,ii]=b.dataset.jk.split("|").map(Number);const m=machines()[mi];D.juki[m]=D.juki[m]||{};const v=D.juki[m][ii]||"";D.juki[m][ii]=v===""?"✓":v==="✓"?"×":"";if(!D.juki[m][ii])delete D.juki[m][ii];save();renderJuki();return}
+  if(b.dataset.jprint){printDocs(["insp:"+b.dataset.jprint]);return}
+  if(b.dataset.ipdel){const e=insps()[+b.dataset.ipdel];if(!confirm("「"+e.name+"」を点検表から外します。記録済みの点検結果は残ります。よろしいですか？"))return;insps().splice(+b.dataset.ipdel,1);save();renderAll();return}
+  if(b.dataset.jclr){const m=insps()[+b.dataset.jclr].name;delete D.juki[m];save();renderJuki();return}
+  if(b.dataset.jk){const [mi,ii]=b.dataset.jk.split("|").map(Number);const m=insps()[mi].name;D.juki[m]=D.juki[m]||{};const v=D.juki[m][ii]||"";D.juki[m][ii]=v===""?"✓":v==="✓"?"×":"";if(!D.juki[m][ii])delete D.juki[m][ii];save();renderJuki();return}
   if(b.dataset.ldel){D.loads.splice(+b.dataset.ldel,1);save();renderLoads();return}
   switch(b.id){
     case "autoFill":autoFill();break;
@@ -829,6 +907,9 @@ document.addEventListener("click",e=>{
     case "wkAdd":{const W=worksEdit();let n="新しい工種",i=2;while(W[n])n="新しい工種"+i++;W[n]={mat:"",ins:[],hz:["","",""],ac:["","",""],goal:[],tg:[]};WK_OPEN=n;save();renderAll();toast("工種名と文章を入れてください");break}
     case "wkReset":if(confirm("工種と定型文を最初の内容に戻します。画面で直した内容は消えます。よろしいですか？")){delete DB.set.works;WK_OPEN=null;save();renderAll();toast("最初の工種・定型文に戻しました")}break;
     case "carReset":if(confirm("車両台帳を筒賀建設㈱の車両一覧（8台）に入れ直します。今の台帳の内容は消えます。よろしいですか？")){DB.set.cars=CARS_DEFAULT;save();renderAll();toast("車両一覧を入れました")}break;
+    case "ipAdd":{const k=$("ipKind").value;if(!DB.set.insp)DB.set.insp=[];let n=INSP[k].nameLabel?"":INSP[k].label;if(!n){n=prompt(INSP[k].label+"の"+INSP[k].nameLabel+"を入れてください（例：SK225R）","");if(!n)return}
+      let nm=n.trim(),c=2;while(insps().some(x=>x.name===nm))nm=n.trim()+"（"+c+++"）";DB.set.insp.push({kind:k,name:nm});save();renderAll();toast(nm+" を追加しました");break}
+    case "jkPrintAll":if(!insps().length){toast("⚙設定で点検表を登録してください");return}printDocs(["insp"]);break;
     case "hdPrev":hdMove(-1);break;
     case "hdNext":hdMove(1);break;
     case "hdReset":if(confirm("休日を最初の内容（会社カレンダー）に戻します。よろしいですか？")){delete DB.set.holidays;save();renderAll();toast("最初の休日に戻しました")}break;
@@ -842,7 +923,7 @@ document.addEventListener("click",e=>{
     case "ldAdd":{const kg=+$("ldKg").value,car=$("ldCar").value;if(!car||!kg){toast("車番と積載量を入れてください");return}D.loads.push({item:$("ldItem").value,car,kg});$("ldKg").value="";save();renderLoads();const j=judge(car,kg);toast(j?(j.ok?"OK：記録しました":"NG：積載超過です"):"記録しました");break}
     case "pNippo":printDocs(["nippo"]);break;
     case "pKy":printDocs(["ky"]);break;
-    case "pMore":{const c=prompt("印刷する表を番号で選んでください\n1：重機点検表（今月）\n2：積載管理表（今月）\n3：今月の日報をまとめて\n4：今月のKYをまとめて","1");if(c==="1")printDocs(["juki"]);if(c==="2")printDocs(["load"]);if(c==="3")printMonth("nippo");if(c==="4")printMonth("ky");break}
+    case "pMore":{const c=prompt("印刷する表を番号で選んでください\n1：点検表（今月・全部）\n2：積載管理表（今月）\n3：今月の日報をまとめて\n4：今月のKYをまとめて","1");if(c==="1")printDocs(["insp"]);if(c==="2")printDocs(["load"]);if(c==="3")printMonth("nippo");if(c==="4")printMonth("ky");break}
     case "exp":{const blob=new Blob([JSON.stringify(DB,null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="genba_backup_"+CUR+".json";a.click();break}
   }
 });
@@ -859,13 +940,16 @@ document.addEventListener("input",e=>{
   const km={kyWork:"work",kyGoal:"goal",kyCo:"co",kyLeader:"leader",kyNum:"num"};
   if(km[t.id]){D.ky[km[t.id]]=t.value;save();return}
   if(t.id==="jkBy"){D.jukiBy=t.value;save();return}
-  const sm={sProject:"project",sInst:"inst",sAgent:"agent",sChief:"chief",sPatrol:"patrol",sMembers:"members",sMachines:"machines",sCars:"cars",sItems:"items",sKey:"key"};
+  const sm={sProject:"project",sInst:"inst",sAgent:"agent",sChief:"chief",sPatrol:"patrol",sMembers:"members",sCars:"cars",sItems:"items",sKey:"key"};
   if(sm[t.id]){S[sm[t.id]]=t.value;save();return}
   if(t.id==="sStamp"){S.stamp=t.checked;save();return}
   if(t.id==="ldKg"||t.id==="ldCar"){const j=judge($("ldCar").value,+$("ldKg").value);$("ldJudge").innerHTML=j?`総重量 ${j.total}kg／${j.c.gross}kg、積載 ${$("ldKg").value}kg／${j.c.max}kg → <span class="${j.ok?"ok":"ng"}">${j.ok?"OK":"NG"}</span>`:""}
 });
 document.addEventListener("change",e=>{
   const t=e.target;
+  if(t.dataset.ipname!==undefined){const e=insps()[+t.dataset.ipname],from=e.name,to=t.value.trim();if(!to||to===from){t.value=from;return}
+    if(insps().some(x=>x.name===to)){toast("同じ名前があります");t.value=from;return}
+    e.name=to;for(const D of Object.values(DB.days))if(D.juki&&D.juki[from]){D.juki[to]=D.juki[from];delete D.juki[from]}save();renderAll();toast("名前を変えました");return}
   if(t.dataset.wkname!==undefined){const to=t.value.trim(),from=WK_OPEN;if(!to||to===from){t.value=from;return}if(worksDB()[to]){toast("同じ名前の工種があります");t.value=from;return}renameWork(from,to);WK_OPEN=to;save();t.blur();renderAll();toast("工種名を変えました");return}
   if(t.dataset.pl!==undefined){if(!t.value)return;planEdit()[+t.dataset.pl][+t.dataset.pf]=t.value;save();t._dirty=true;return}
   if(e.target.id==="sStamp"){DB.set.stamp=e.target.checked;save()}if(e.target.id==="ldCar")e.target.dispatchEvent(new Event("input",{bubbles:true}))});
@@ -935,15 +1019,26 @@ function kyHTML(ds){
    <tr style="height:14mm"><th class="ctr">参加者</th><td colspan="5" style="padding-left:3mm">${esc(K.members.join("、"))}</td></tr>
   </table></div>`;
 }
-function jukiHTML(){
-  const d=parse(CUR),y=d.getFullYear(),m=d.getMonth();const n=new Date(y,m+1,0).getDate();const S=DB.set;
-  return machines().map(mc=>{
-    const days=[...Array(n)].map((_,i)=>ymd(new Date(y,m,i+1)));
-    return `<div class="pg"><div class="ctr" style="font-size:15pt;letter-spacing:2pt">重機始業前日常点検記録表</div>
-    <div style="display:flex;justify-content:space-between;margin:2mm 0;font-size:9pt"><div>現場名：${esc(S.project)}</div><div>機械名：${esc(mc)}　　${y}年${m+1}月</div></div>
-    <table style="font-size:7pt"><tr><th style="width:34mm">点検箇所</th><th style="width:48mm">点検内容</th>${days.map(ds=>`<th class="ctr" style="width:5mm">${parse(ds).getDate()}<br>${"日月火水木金土"[parse(ds).getDay()]}</th>`).join("")}</tr>
-    ${JUKI_ITEMS.map((it,ii)=>`<tr style="height:7mm"><td>${it[0]}</td><td>${it[1]}</td>${days.map(ds=>{const r=((DB.days[ds]||{}).juki||{})[mc]||{};return `<td class="ctr">${r[ii]||""}</td>`}).join("")}</tr>`).join("")}
-    <tr style="height:10mm"><td colspan="2">点検者　※良好✓　不良×を記入</td>${days.map(ds=>{const D=DB.days[ds]||{};const r=(D.juki||{})[mc];return `<td class="ctr" style="font-size:6pt">${r&&Object.keys(r).length?esc((D.jukiBy||"").split(/\s|　/)[0]):""}</td>`}).join("")}</tr></table></div>`}).join("");
+function inspHTML(e){
+  const K=INSP[e.kind]||INSP.heavy,IT=K.items,S=DB.set,mc=e.name;
+  const d=parse(CUR),y=d.getFullYear(),m=d.getMonth(),n=new Date(y,m+1,0).getDate();
+  const days=[...Array(n)].map((_,i)=>ymd(new Date(y,m,i+1)));
+  const L=Math.max(...IT.map(x=>x.length))-1;             // 箇所の段数
+  const W=L===0?[]:L===1?[36]:[18,34];                    // 箇所の列幅(mm)
+  const cw=126-W.reduce((a,b)=>a+b,0);                     // 点検内容の列幅
+  const h=Math.min(7,Math.floor(150/IT.length*10)/10);    // 行の高さ
+  const cell=(r,j)=>{ // 同じ箇所は縦に結合
+    const same=(a,b)=>IT[a]&&IT[b]&&IT[a].length-1>j&&IT[b].length-1>j&&IT[a].slice(0,j+1).join("|")===IT[b].slice(0,j+1).join("|");
+    if(r>0&&same(r,r-1))return "";let k=1;while(same(r,r+k))k++;
+    return `<td rowspan="${k}" ${j===0&&L===2?'class="vt" style="font-size:7pt"':""}>${esc(IT[r][j])}</td>`};
+  const right=K.nameLabel?`${K.nameLabel}：${esc(mc)}　　`:(mc!==K.label?esc(mc)+"　　":"");
+  const by=ds=>{const D=DB.days[ds]||{};const r=(D.juki||{})[mc];return r&&Object.keys(r).length?esc((D.jukiBy||"").split(/\s|　/)[0]):""};
+  return `<div class="pg"><div class="ctr" style="font-size:15pt;letter-spacing:2pt">${K.title}</div>
+    <div style="display:flex;justify-content:space-between;margin:2mm 0;font-size:9pt"><div>現場名：${esc(S.project)}</div><div>${right}${y}年${m+1}月</div></div>
+    <table style="font-size:7pt"><tr>${L?`<th colspan="${L}" style="width:${W.reduce((a,b)=>a+b,0)}mm">点検箇所</th>`:""}<th style="width:${cw}mm">点検内容</th>${days.map(ds=>`<th class="ctr" style="width:5mm">${parse(ds).getDate()}<br>${"日月火水木金土"[parse(ds).getDay()]}</th>`).join("")}</tr>
+    ${IT.map((it,ii)=>`<tr style="height:${h}mm">${[...Array(L)].map((_,j)=>j<it.length-1?cell(ii,j):(j===it.length-1?"":"")).join("")}${it.length-1<L?`<td colspan="${L-(it.length-1)+1}">${esc(it[it.length-1])}</td>`:`<td>${esc(it[it.length-1])}</td>`}${days.map(ds=>{const r=((DB.days[ds]||{}).juki||{})[mc]||{};return `<td class="ctr">${r[ii]||""}</td>`}).join("")}</tr>`).join("")}
+    <tr style="height:10mm"><td colspan="${L+1}">点検者　※良好✓　不良×を記入</td>${days.map(ds=>`<td class="ctr" style="font-size:6pt">${by(ds)}</td>`).join("")}</tr>
+    ${K.remarks?`<tr style="height:14mm"><td colspan="${L+1}">備考</td><td colspan="${n}"></td></tr>`:""}</table></div>`;
 }
 function loadHTML(){
   const d=parse(CUR),y=d.getFullYear(),m=d.getMonth();const S=DB.set;const rows=[];
@@ -954,7 +1049,7 @@ function loadHTML(){
   ${rows.map(([ds,l])=>{const j=judge(l.car,l.kg);const c=j?j.c:{};return `<tr style="height:6.5mm"><td>${wareki(ds)}</td><td>${esc(l.item)}</td><td class="ctr">${esc(l.car)}</td><td class="ctr">${c.gross||""}</td><td class="ctr">${j?j.total:""}</td><td class="ctr">${c.tare||""}</td><td class="ctr">${c.max||""}</td><td class="ctr">${l.kg}</td><td class="ctr">${j?(j.ok?"ＯＫ":"ＮＧ"):""}</td></tr>`}).join("")||`<tr><td colspan="9">記録なし</td></tr>`}</table></div>`;
 }
 function printDocs(kinds){
-  let h="";for(const k of kinds){if(k==="nippo")h+=nippoHTML(CUR);if(k==="ky")h+=kyHTML(CUR);if(k==="juki")h+=jukiHTML();if(k==="load")h+=loadHTML()}
+  let h="";for(const k of kinds){if(k==="nippo")h+=nippoHTML(CUR);if(k==="ky")h+=kyHTML(CUR);if(k==="insp")h+=insps().map(inspHTML).join("");if(k.startsWith("insp:")){const e=insps()[+k.slice(5)];if(e)h+=inspHTML(e)}if(k==="load")h+=loadHTML()}
   $("print").innerHTML=h;setTimeout(()=>window.print(),50);
 }
 function printMonth(kind){

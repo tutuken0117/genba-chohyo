@@ -56,6 +56,11 @@ table.mini td,table.mini th{border-bottom:1px solid var(--line);padding:5px 4px;
 .hidden{display:none!important}
 .line{display:flex;gap:6px;align-items:center;margin-bottom:6px}.line input{flex:1}
 .crew.off{opacity:.55}
+.fold{cursor:pointer;-webkit-user-select:none;user-select:none}
+.fold .arw{display:inline-block;width:1.1em;color:var(--acc);transition:transform .15s}
+.card:not(.closed) .fold .arw{transform:rotate(90deg)}
+.card.closed .cbody{display:none}
+.card.closed h2{margin-bottom:0}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
 .cal .h{font-size:12px;color:var(--sub)}
 .cal button{height:38px;border:1px solid var(--line);background:#fff;border-radius:8px;font-size:15px;color:var(--ink)}
@@ -919,7 +924,7 @@ document.addEventListener("click",e=>{
     case "hdPrev":hdMove(-1);break;
     case "hdNext":hdMove(1);break;
     case "hdReset":if(confirm("休日を最初の内容（会社カレンダー）に戻します。よろしいですか？")){delete DB.set.holidays;save();renderAll();toast("最初の休日に戻しました")}break;
-    case "toPlan":goTab("set");setTimeout(()=>$("plCard").scrollIntoView({behavior:"smooth"}),30);break;
+    case "toPlan":goTab("set");openCard($("plCard"),true);setTimeout(()=>$("plCard").scrollIntoView({behavior:"smooth"}),30);break;
     case "plAdd":{const P=planEdit();P.push([CUR,CUR,[]]);PL_OPEN=P.length-1;planChanged();toast("行を追加しました。日付と作業を選んでください");break}
     case "plReset":if(confirm("工程表を最初の内容に戻します。画面で直した内容は消えます。よろしいですか？")){delete DB.set.plan;PL_OPEN=null;planChanged();toast("最初の工程表に戻しました")}break;
     case "addCrew":D.crews.push({co:"",n:"",work:"",lead:"",ins:""});save();renderCrews();break;
@@ -1038,12 +1043,12 @@ function inspHTML(e){
     if(r>0&&same(r,r-1))return "";let k=1;while(same(r,r+k))k++;
     return `<td rowspan="${k}" ${j===0&&L===2?'class="vt" style="font-size:7pt"':""}>${esc(IT[r][j])}</td>`};
   const right=K.nameLabel?`${K.nameLabel}：${esc(mc)}　　`:(mc!==K.label?esc(mc)+"　　":"");
-  const by=ds=>{const D=DB.days[ds]||{};const r=(D.juki||{})[mc];return r&&Object.keys(r).length?esc((D.jukiBy||"").split(/\s|　/)[0]):""};
+  const by=ds=>{const D=DB.days[ds]||{};const r=(D.juki||{})[mc];return r&&Object.keys(r).length?[...(D.jukiBy||"").split(/\s|　/)[0]].map(esc).join("<br>"):""};
   return `<div class="pg"><div class="ctr" style="font-size:15pt;letter-spacing:2pt">${K.title}</div>
     <div style="display:flex;justify-content:space-between;margin:2mm 0;font-size:9pt"><div>現場名：${esc(S.project)}</div><div>${right}${y}年${m+1}月</div></div>
     <table style="font-size:7pt"><tr>${L?`<th colspan="${L}" style="width:${W.reduce((a,b)=>a+b,0)}mm">点検箇所</th>`:""}<th style="width:${cw}mm">点検内容</th>${days.map(ds=>`<th class="ctr" style="width:5mm">${parse(ds).getDate()}<br>${"日月火水木金土"[parse(ds).getDay()]}</th>`).join("")}</tr>
     ${IT.map((it,ii)=>`<tr style="height:${h}mm">${[...Array(L)].map((_,j)=>j<it.length-1?cell(ii,j):(j===it.length-1?"":"")).join("")}${it.length-1<L?`<td colspan="${L-(it.length-1)+1}">${esc(it[it.length-1])}</td>`:`<td>${esc(it[it.length-1])}</td>`}${days.map(ds=>{const r=((DB.days[ds]||{}).juki||{})[mc]||{};return `<td class="ctr">${r[ii]||""}</td>`}).join("")}</tr>`).join("")}
-    <tr style="height:10mm"><td colspan="${L+1}">点検者　※良好✓　不良×を記入</td>${days.map(ds=>`<td class="ctr" style="font-size:6pt">${by(ds)}</td>`).join("")}</tr>
+    <tr style="height:16mm"><td colspan="${L+1}">点検者　※良好✓　不良×を記入</td>${days.map(ds=>`<td class="ctr" style="padding:0.8mm 0;vertical-align:top;font-size:7pt;line-height:1.1">${by(ds)}</td>`).join("")}</tr>
     ${K.remarks?`<tr style="height:14mm"><td colspan="${L+1}">備考</td><td colspan="${n}"></td></tr>`:""}</table></div>`;
 }
 function loadHTML(){
@@ -1063,6 +1068,28 @@ function printMonth(kind){
   if(!ks.length){toast("今月のデータがありません");return}
   $("print").innerHTML=ks.map(ds=>kind==="nippo"?nippoHTML(ds):kyHTML(ds)).join("");setTimeout(()=>window.print(),50);
 }
+
+/* ===================== 設定の折りたたみ（見出しをタップで開閉） ===================== */
+const FOLD_KEY="genba-fold-open";
+function foldState(){try{return JSON.parse(localStorage.getItem(FOLD_KEY)||"[]")}catch(e){return []}}
+function openCard(card,open){
+  card.classList.toggle("closed",!open);
+  try{const st=new Set(foldState());open?st.add(card.dataset.fold):st.delete(card.dataset.fold);localStorage.setItem(FOLD_KEY,JSON.stringify([...st]))}catch(e){}
+}
+(function initFold(){
+  const opened=foldState();
+  document.querySelectorAll("#t-set > .card").forEach((card,i)=>{
+    const h=card.querySelector("h2");if(!h)return;
+    const body=document.createElement("div");body.className="cbody";
+    while(h.nextSibling)body.appendChild(h.nextSibling);card.appendChild(body);
+    // 見出しの文字の前に ▶ を付ける（ボタンはそのまま）
+    const t=[...h.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());
+    const span=document.createElement("span");span.innerHTML=`<span class="arw">▶</span>`+esc(t?t.textContent.trim():"");if(t)h.replaceChild(span,t);else h.prepend(span);
+    h.classList.add("fold");card.dataset.fold=card.id||("c"+i);
+    card.classList.toggle("closed",!opened.includes(card.dataset.fold));
+    h.addEventListener("click",e=>{const btn=e.target.closest("button");if(btn){openCard(card,true);return}openCard(card,card.classList.contains("closed"))});
+  });
+})();
 
 /* ===================== 起動 ===================== */
 day();renderAll();

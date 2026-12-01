@@ -196,7 +196,9 @@ table.mini td,table.mini th{border-bottom:1px solid var(--line);padding:5px 4px;
       <div class="note" id="ldJudge" style="margin-top:6px"></div>
     </div>
   </div>
-  <div class="card"><h2>この日の記録</h2><table class="mini" id="ldTable"></table></div>
+  <div class="card"><h2>この日の記録</h2><table class="mini" id="ldTable"></table>
+    <div class="btns" style="margin-top:8px"><button class="btn" id="pVis">積載確認表（目視）今月 印刷/PDF</button><button class="btn" id="pLoad">積載管理表（計量）今月 印刷/PDF</button></div>
+    <div class="note" style="margin-top:4px">目視の記録は「積載確認表（目視）」、計量した記録は「積載管理表（計量）」に分かれて印刷されます。</div></div>
 </section>
 
 <!-- ================= 設定 ================= -->
@@ -935,6 +937,8 @@ document.addEventListener("click",e=>{
     case "carReset":if(confirm("車両台帳を筒賀建設㈱の車両一覧（8台）に入れ直します。今の台帳の内容は消えます。よろしいですか？")){DB.set.cars=CARS_DEFAULT;save();renderAll();toast("車両一覧を入れました")}break;
     case "ipAdd":{const k=$("ipKind").value;if(!DB.set.insp)DB.set.insp=[];let n=INSP[k].nameLabel?"":INSP[k].label;if(!n){n=prompt(INSP[k].label+"の"+INSP[k].nameLabel+"を入れてください（例：SK225R）","");if(!n)return}
       let nm=n.trim(),c=2;while(insps().some(x=>x.name===nm))nm=n.trim()+"（"+c+++"）";DB.set.insp.push({kind:k,name:nm});save();renderAll();toast(nm+" を追加しました");break}
+    case "pVis":printDocs(["vis"]);break;
+    case "pLoad":printDocs(["load"]);break;
     case "jkPrintAll":if(!insps().length){toast("⚙設定で点検表を登録してください");return}printDocs(["insp"]);break;
     case "hdPrev":hdMove(-1);break;
     case "hdNext":hdMove(1);break;
@@ -949,7 +953,7 @@ document.addEventListener("click",e=>{
     case "ldAdd":{const kg=+$("ldKg").value,car=$("ldCar").value;if(!car||!kg){toast("車番と積載量を入れてください");return}D.loads.push({item:$("ldItem").value,car,kg,mode:"計量"});$("ldKg").value="";save();renderLoads();const j=judge(car,kg);toast(j?(j.ok?"OK：記録しました":"NG：積載超過です"):"記録しました");break}
     case "pNippo":printDocs(["nippo"]);break;
     case "pKy":printDocs(["ky"]);break;
-    case "pMore":{const c=prompt("印刷する表を番号で選んでください\n1：点検表（今月・全部）\n2：積載管理表（今月）\n3：今月の日報をまとめて\n4：今月のKYをまとめて","1");if(c==="1")printDocs(["insp"]);if(c==="2")printDocs(["load"]);if(c==="3")printMonth("nippo");if(c==="4")printMonth("ky");break}
+    case "pMore":{const c=prompt("印刷する表を番号で選んでください\n1：点検表（今月・全部）\n2：積載確認表・目視（今月）\n3：積載管理表・計量（今月）\n4：今月の日報をまとめて\n5：今月のKYをまとめて","1");if(c==="1")printDocs(["insp"]);if(c==="2")printDocs(["vis"]);if(c==="3")printDocs(["load"]);if(c==="4")printMonth("nippo");if(c==="5")printMonth("ky");break}
     case "exp":{const blob=new Blob([JSON.stringify(DB,null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="genba_backup_"+CUR+".json";a.click();break}
   }
 });
@@ -1068,16 +1072,31 @@ function inspHTML(e){
 }
 function loadHTML(){
   const d=parse(CUR),y=d.getFullYear(),m=d.getMonth();const S=DB.set;const rows=[];
-  Object.keys(DB.days).sort().forEach(ds=>{const dd=parse(ds);if(dd.getFullYear()===y&&dd.getMonth()===m)(DB.days[ds].loads||[]).forEach(l=>{
-    // 目視は同じ日・車両・積載物をまとめて「目視×回数」にする
-    if(l.mode==="目視"){const r=rows.find(([d,x])=>d===ds&&x.mode==="目視"&&x.car===l.car&&x.item===l.item);if(r){r[1].n++;return}rows.push([ds,{...l,n:1}])}else rows.push([ds,l])})});
+  // 計量した記録だけ（目視は積載確認表へ）
+  Object.keys(DB.days).sort().forEach(ds=>{const dd=parse(ds);if(dd.getFullYear()===y&&dd.getMonth()===m)(DB.days[ds].loads||[]).forEach(l=>{if(l.mode!=="目視")rows.push([ds,l])})});
   return `<div class="pg"><div class="ctr" style="font-size:15pt;letter-spacing:3pt">積載管理表</div><div style="margin:2mm 0;font-size:9pt">工事名：${esc(S.project)}　　${y}年${m+1}月　　　単位：kg</div>
   <table style="font-size:8.5pt"><tr><th rowspan="2">日付</th><th rowspan="2">積載物</th><th rowspan="2">車番</th><th colspan="2">車体総重量</th><th>車両重量</th><th colspan="2">積載量</th><th rowspan="2">判定</th></tr>
   <tr><th>車検証</th><th>計測量</th><th>車検証</th><th>車検証</th><th>計測量</th></tr>
-  ${rows.map(([ds,l])=>{const vis=l.mode==="目視";const j=vis?null:judge(l.car,l.kg);const c=j?j.c:(cars().find(x=>x.no===l.car)||{});return `<tr style="height:6.5mm"><td>${wareki(ds)}</td><td>${esc(l.item)}</td><td class="ctr">${esc(l.car)}</td><td class="ctr">${c.gross||""}</td><td class="ctr">${vis?"目視":j?j.total:""}</td><td class="ctr">${c.tare||""}</td><td class="ctr">${c.max||""}</td><td class="ctr">${vis?"目視"+(l.n>1?"×"+l.n:""):l.kg}</td><td class="ctr">${vis?"ＯＫ":j?(j.ok?"ＯＫ":"ＮＧ"):""}</td></tr>`}).join("")||`<tr><td colspan="9">記録なし</td></tr>`}</table></div>`;
+  ${rows.map(([ds,l])=>{const j=judge(l.car,l.kg);const c=j?j.c:(cars().find(x=>x.no===l.car)||{});return `<tr style="height:6.5mm"><td>${wareki(ds)}</td><td>${esc(l.item)}</td><td class="ctr">${esc(l.car)}</td><td class="ctr">${c.gross||""}</td><td class="ctr">${j?j.total:""}</td><td class="ctr">${c.tare||""}</td><td class="ctr">${c.max||""}</td><td class="ctr">${l.kg}</td><td class="ctr">${j?(j.ok?"ＯＫ":"ＮＧ"):""}</td></tr>`}).join("")||`<tr><td colspan="9">記録なし</td></tr>`}</table></div>`;
+}
+// 積載確認表（目視）：同じ日・車両・積載物は1行にまとめて回数を出す。1枚25行
+function visHTML(){
+  const d=parse(CUR),y=d.getFullYear(),m=d.getMonth();const S=DB.set;const rows=[];
+  Object.keys(DB.days).sort().forEach(ds=>{const dd=parse(ds);if(dd.getFullYear()===y&&dd.getMonth()===m)(DB.days[ds].loads||[]).forEach(l=>{if(l.mode!=="目視")return;
+    const r=rows.find(x=>x.ds===ds&&x.car===l.car&&x.item===l.item);if(r)r.n++;else rows.push({ds,car:l.car,item:l.item,n:1})})});
+  const per=25,pages=[];const sur=(S.agent||"").split(/\s|　/)[0];
+  for(let p=0;p<Math.max(1,Math.ceil(rows.length/per));p++){
+    const R=rows.slice(p*per,p*per+per);
+    pages.push(`<div class="pg"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="flex:1"><div class="ctr" style="font-size:15pt;letter-spacing:3pt">積載確認表（目視）</div>
+    <div style="margin:2mm 0;font-size:9pt">工事名：${esc(S.project)}　　${y}年${m+1}月</div></div>${sbox("現場代理人",S.agent)}</div>
+    <table style="font-size:8.5pt;margin-top:1mm"><tr style="height:9mm"><th class="ctr" style="width:36mm">日付</th><th class="ctr" style="width:28mm">積載物</th><th class="ctr" style="width:36mm">車番</th><th class="ctr" style="width:28mm">車種</th><th class="ctr" style="width:26mm">最大積載量<br>（車検証）kg</th><th class="ctr">確認方法</th><th class="ctr" style="width:16mm">回数</th><th class="ctr" style="width:16mm">判定</th><th class="ctr" style="width:22mm">確認者</th></tr>
+    ${R.map(r=>{const c=cars().find(x=>x.no===r.car)||{};return `<tr style="height:6.2mm"><td>${wareki(r.ds)}</td><td>${esc(r.item)}</td><td class="ctr">${esc(r.car)}</td><td class="ctr">${esc(c.type||"")}</td><td class="ctr">${c.max||""}</td><td class="ctr">積込み時に目視で確認</td><td class="ctr">${r.n}</td><td class="ctr">ＯＫ</td><td class="ctr">${esc(sur)}</td></tr>`}).join("")||`<tr><td colspan="9">記録なし</td></tr>`}
+    </table><div style="font-size:7.5pt;margin-top:1.5mm">※積込み時に荷姿・積載高さを目視で確認し、最大積載量を超えないことを確認した。</div></div>`);
+  }
+  return pages.join("");
 }
 function printDocs(kinds){
-  let h="";for(const k of kinds){if(k==="nippo")h+=nippoHTML(CUR);if(k==="ky")h+=kyHTML(CUR);if(k==="insp")h+=insps().map(inspHTML).join("");if(k.startsWith("insp:")){const e=insps()[+k.slice(5)];if(e)h+=inspHTML(e)}if(k==="load")h+=loadHTML()}
+  let h="";for(const k of kinds){if(k==="nippo")h+=nippoHTML(CUR);if(k==="ky")h+=kyHTML(CUR);if(k==="insp")h+=insps().map(inspHTML).join("");if(k.startsWith("insp:")){const e=insps()[+k.slice(5)];if(e)h+=inspHTML(e)}if(k==="load")h+=loadHTML();if(k==="vis")h+=visHTML()}
   $("print").innerHTML=h;setTimeout(()=>window.print(),50);
 }
 function printMonth(kind){

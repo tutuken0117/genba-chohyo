@@ -221,9 +221,16 @@ table.mini td,table.mini th{border-bottom:1px solid var(--line);padding:5px 4px;
   </div>
   <div class="card">
     <h2>積載管理の車両台帳</h2>
-    <div class="note">1行に1台：車番,車両総重量kg,車両重量kg,最大積載量kg,社名</div>
-    <textarea id="sCars" style="min-height:110px"></textarea>
+    <div class="note">1行に1台：車番,車両総重量kg,車両重量kg,最大積載量kg,社名,車種（車種は省略可）。協力業者の車両は下に書き足してください。</div>
+    <textarea id="sCars" style="min-height:180px"></textarea>
+    <div class="btns" style="margin-top:6px"><button class="btn s" id="carReset">筒賀建設㈱の車両一覧（8台）を入れ直す</button></div>
     <label class="f">積載物（カンマ区切り）</label><input type="text" id="sItems">
+  </div>
+  <div class="card" id="wkCard">
+    <h2>工種と定型文 <button class="btn s" id="wkAdd">＋工種を追加</button></h2>
+    <div class="note">工種（作業の種類）ごとに、安全衛生指示事項・KY・安全目標・使用資材の文章と、作業の性質を登録します。「✨自動で作る」はここから文章を選びます。工種が変わったときや、文面を現場に合わせたいときに直してください。</div>
+    <div id="wkList" style="margin-top:8px"></div>
+    <div class="btns" style="margin-top:4px"><button class="btn s w" id="wkReset">最初の工種・定型文に戻す</button></div>
   </div>
   <div class="card" id="hdCard">
     <h2>休日カレンダー <span class="btns"><button class="btn s" id="hdPrev">‹ 前の月</button><button class="btn s" id="hdNext">次の月 ›</button></span></h2>
@@ -409,7 +416,24 @@ const WORKS = {
       "ロープで荷を固定し、出発前に確認する","河岸の端に近づかず、足元を確認して作業する","刃物は刃先を覆い、手袋をして扱う","前後に声を掛け、周りを確認して運ぶ"],
     goal:["整理整頓 ヨシ！","荷崩れ防止 ヨシ！","忘れ物ゼロ ヨシ！"], tg:["haul"]}
 };
-const ORDER = Object.keys(WORKS);
+// 工種（作業の種類）と定型文：初期値は WORKS、設定で画面から編集すると DB.set.works に保存
+function worksDB(){return DB.set.works||WORKS}
+function order(){return Object.keys(worksDB())}
+function worksEdit(){if(!DB.set.works)DB.set.works=JSON.parse(JSON.stringify(WORKS));return DB.set.works}
+// 作業の性質（自動作成の巡視チェック・連絡調整・重機点検に使う）
+const TAG_LABEL = {heavy:"重機を使う",lift:"クレーン機能で吊る",road:"国道で交通規制・誘導",haul:"ダンプ・トラックで運ぶ",river:"河川内・水際の作業",elec:"発電機・電気機器",fuel:"燃料を扱う",conc:"ポンプ車で打設",heat:"ヒーター等の火気"};
+
+// 筒賀建設㈱ 積載車両一覧（車番,車両総重量,車両重量,最大積載量,社名,車種）
+const CARS_DEFAULT = [
+  "広島400は00-21,5205,3040,2000,筒賀建設㈱,２tダンプ",
+  "広島400に67-37,5105,2940,2000,筒賀建設㈱,２tダンプ",
+  "広島100せ23-19,7995,4030,3800,筒賀建設㈱,４tダンプ",
+  "広島100せ71-89,7985,4320,3500,筒賀建設㈱,４tダンプ",
+  "広島100せ49-12,7980,5520,2350,筒賀建設㈱,４tユニック",
+  "広島400に67-38,4605,2440,2000,筒賀建設㈱,２tトラック",
+  "広島480ち11-67,1190,730,350,筒賀建設㈱,軽トラ",
+  "広島800せ81-09,4710,2830,1550,筒賀建設㈱,道路作業車"
+].join("\n");
 
 // 工程表（計画）：日付範囲 → 作業
 const PLAN = [
@@ -495,6 +519,7 @@ let DB = load();
 function norm(d){
   // 以前の版の新規入場者教育のデータは使わないので消す
   delete d.entrants;delete d.set.eduItems;delete d.set.hospital;
+  if(!(d.set.cars||"").trim())d.set.cars=CARS_DEFAULT;
   return d;
 }
 function load(){
@@ -503,7 +528,7 @@ function load(){
     project:PROJECT_DEFAULT,inst:"佐々木 晃史",agent:"佐々木 晃史",chief:"佐々木 晃史",patrol:"佐々木 晃史",stamp:true,
     members:"佐々木 晃史\n池田 一也",
     machines:"バックホウ 0.45m3 クレーン機能付\n発動発電機 45kVA",
-    cars:"",items:"土砂,大型土のう,再生砕石,撤去土砂,高密度PE管",key:""}});
+    cars:CARS_DEFAULT,items:"土砂,大型土のう,再生砕石,撤去土砂,高密度PE管",key:""}});
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast("保存に失敗しました")}}
 const $=id=>document.getElementById(id);
@@ -534,7 +559,7 @@ function nextPlan(s){
   return null;
 }
 function nextText(s){const n=nextPlan(s);if(!n)return "";const d=parse(n.date);return (d.getMonth()+1)+"月"+d.getDate()+"日（"+"日月火水木金土"[d.getDay()]+"）　"+n.works.join("、")}
-function tagsOf(works){return uniq(works.flatMap(k=>(WORKS[k]&&WORKS[k].tg)||[]))}
+function tagsOf(ws){const W=worksDB();return uniq(ws.flatMap(k=>(W[k]&&W[k].tg)||[]))}
 function ckApplicable(works){const t=tagsOf(works);return new Set([...CK_BASE,...t.flatMap(x=>CK_TAG[x]||[])])}
 function mcUsed(name,works){const t=tagsOf(works);return t.some(x=>(MC_TAG[x]||[]).some(k=>name.includes(k)))}
 // 巡視チェックを作業に合わせて付ける（×は残す）。対象外の分類は備考用に返す
@@ -559,7 +584,7 @@ function renderAll(){
   // 天候
   $("weather").innerHTML=["晴","曇","雨","雪"].map(w=>`<button class="chip ${D.weather===w?"on":""}" data-w="${w}">${w}</button>`).join("");
   // 作業
-  $("works").innerHTML=ORDER.map(w=>`<button class="chip ${D.works.includes(w)?"on":""}" data-k="${esc(w)}">${esc(w)}</button>`).join("");
+  $("works").innerHTML=order().map(w=>`<button class="chip ${D.works.includes(w)?"on":""}" data-k="${esc(w)}">${esc(w)}</button>`).join("");
   renderCrews();
   ["materials","next","coord","treat","correct","remarks"].forEach(k=>$(k).value=D[k]||"");
   $("hours").innerHTML=[8,9,10,11,12,13,14,15,16,17].map(h=>`<button class="chip ${D.hours.includes(h)?"on":""}" data-h="${h}">${h}</button>`).join("");
@@ -574,13 +599,52 @@ function renderAll(){
   renderJuki();
   // 積載
   $("ldItem").innerHTML=(S.items||"").split(",").map(s=>s.trim()).filter(Boolean).map(s=>`<option>${esc(s)}</option>`).join("");
-  $("ldCar").innerHTML=cars().map(c=>`<option value="${esc(c.no)}">${esc(c.no)}（${esc(c.co)}・最大${c.max}kg）</option>`).join("")||"<option value=''>設定で車両を登録してください</option>";
+  $("ldCar").innerHTML=cars().map(c=>`<option value="${esc(c.no)}">${esc(c.no)}（${esc(c.type||c.co)}・最大${c.max}kg）</option>`).join("")||"<option value=''>設定で車両を登録してください</option>";
   renderLoads();
   // 設定
   $("sProject").value=S.project;$("sInst").value=S.inst;$("sAgent").value=S.agent;$("sChief").value=S.chief;$("sPatrol").value=S.patrol;$("sStamp").checked=!!S.stamp;
   $("sMembers").value=S.members;$("sMachines").value=S.machines;$("sCars").value=S.cars;$("sItems").value=S.items;$("sKey").value=S.key||"";
-  renderPlan();renderHd();
+  renderPlan();renderWk();renderHd();
 }
+/* ---------- 工種と定型文 ---------- */
+let WK_OPEN=null; // 開いている工種名
+const lines=v=>v.split("\n").map(x=>x.trim()).filter(Boolean);
+function renderWk(){
+  const W=worksDB(),el=$("wkList");
+  el.innerHTML=order().map(k=>{const w=W[k],open=WK_OPEN===k;
+    return `<div class="crew ${open?"curp":""}"><div class="spread"><div><b>${esc(k)}</b><br><span class="note">${(w.tg||[]).map(t=>TAG_LABEL[t]).join("・")||"重機・電気など使わない"}　指示${w.ins.length}・KY${w.hz.length}・目標${[].concat(w.goal||[]).length}</span></div>
+      <button class="btn s" data-wkopen="${esc(k)}">${open?"閉じる":"直す"}</button></div>
+      ${open?wkForm(k,w):""}</div>`}).join("");
+}
+function wkForm(k,w){
+  return `<label class="f">工種名</label><input type="text" data-wkname value="${esc(k)}">
+    <label class="f">作業の性質（自動作成の巡視チェック・連絡調整・重機点検に使います）</label>
+    <div class="chips">${Object.keys(TAG_LABEL).map(t=>`<button class="chip ${(w.tg||[]).includes(t)?"on":""}" data-wktag="${t}">${TAG_LABEL[t]}</button>`).join("")}</div>
+    <label class="f">使用資材</label><input type="text" data-wkf="mat" value="${esc(w.mat)}">
+    <label class="f">安全衛生指示事項（1行に1つ。「〜すること」の形。1行目は毎日入り、2行目以降は日替わり）</label>
+    <textarea data-wkf="ins" style="min-height:120px">${esc(w.ins.join("\n"))}</textarea>
+    <label class="f">KY　危険のポイント ／ 私たちはこうする（日替わりで3組ずつ使います）</label>
+    ${w.hz.map((h,i)=>`<div class="crew" style="background:#fff"><div class="spread"><span class="note">${i+1}</span><button class="btn s w" data-wkpdel="${i}">削除</button></div>
+      <label class="f" style="margin-top:2px">危険のポイント</label><textarea data-wkp="${i}|h" rows="2" style="min-height:48px" placeholder="〜して〜する">${esc(h)}</textarea>
+      <label class="f">私たちはこうする</label><textarea data-wkp="${i}|a" rows="2" style="min-height:48px" placeholder="〜する">${esc(w.ac[i]||"")}</textarea></div>`).join("")}
+    <button class="btn s" data-wkpadd>＋KYを追加</button>
+    <label class="f">本日の安全目標（1行に1つ。「〜 ヨシ！」の形。日替わり）</label>
+    <textarea data-wkf="goal">${esc([].concat(w.goal||[]).join("\n"))}</textarea>
+    <button class="btn s w" data-wkdel style="margin-top:10px">この工種を削除</button>`;
+}
+// 工種名を変えたら、工程表と今日以降の日の選択も付け替える
+function renameWork(from,to){
+  const W=worksEdit(),nw={};for(const k of Object.keys(W))nw[k===from?to:k]=W[k];DB.set.works=nw;
+  if(DB.set.plan||PLAN.some(p=>p[2].includes(from)))planEdit().forEach(p=>{p[2]=p[2].map(x=>x===from?to:x)});
+  const today=ymd(new Date());for(const ds of Object.keys(DB.days))if(ds>=today)DB.days[ds].works=DB.days[ds].works.map(x=>x===from?to:x);
+}
+function wkInput(t){
+  const w=worksEdit()[WK_OPEN];if(!w)return false;
+  if(t.dataset.wkf){const f=t.dataset.wkf;w[f]=f==="mat"?t.value:lines(t.value);save();return true}
+  if(t.dataset.wkp){const [i,ha]=t.dataset.wkp.split("|");if(ha==="h")w.hz[+i]=t.value;else w.ac[+i]=t.value;save();return true}
+  return false;
+}
+
 /* ---------- 休日カレンダー ---------- */
 let HD_M=null; // 表示中の月 "YYYY-MM"
 function renderHd(){
@@ -603,7 +667,7 @@ function renderPlan(){
       <button class="btn s" data-plopen="${i}">${open?"閉じる":"直す"}</button></div>
       ${open?`<div class="row"><div><label class="f">開始日</label><input type="date" data-pl="${i}" data-pf="0" value="${a}"></div><div><label class="f">終了日</label><input type="date" data-pl="${i}" data-pf="1" value="${b}"></div></div>
       <label class="f">この期間の作業（タップで選択・解除）</label>
-      <div class="chips">${ORDER.map(k=>`<button class="chip ${w.includes(k)?"on":""}" data-plw="${i}|${esc(k)}">${esc(k)}</button>`).join("")}</div>
+      <div class="chips">${order().map(k=>`<button class="chip ${w.includes(k)?"on":""}" data-plw="${i}|${esc(k)}">${esc(k)}</button>`).join("")}</div>
       <button class="btn s w" data-pldel="${i}" style="margin-top:8px">この行を削除</button>`:""}</div>`}).join("")||"<div class='note'>工程表が空です。「＋行を追加」で作ってください。</div>";
 }
 // まだ何も入力していない日（今日以降）は、工程表に合わせて作業を入れ替える
@@ -631,7 +695,7 @@ function renderChecks(){
 }
 function machines(){return (DB.set.machines||"").split("\n").map(s=>s.trim()).filter(Boolean)}
 function members(){return (DB.set.members||"").split("\n").map(s=>s.trim()).filter(Boolean).map(s=>{const [n,c]=s.split(/[,，]/);return {name:n.trim(),co:(c||"筒賀建設㈱").trim()}})}
-function cars(){return (DB.set.cars||"").split("\n").map(s=>s.trim()).filter(Boolean).map(s=>{const a=s.split(/[,，]/).map(x=>x.trim());return {no:a[0],gross:+a[1]||0,tare:+a[2]||0,max:+a[3]||0,co:a[4]||""}})}
+function cars(){return (DB.set.cars||"").split("\n").map(s=>s.trim()).filter(Boolean).map(s=>{const a=s.split(/[,，]/).map(x=>x.trim());return {no:a[0],gross:+a[1]||0,tare:+a[2]||0,max:+a[3]||0,co:a[4]||"",type:a[5]||""}})}
 function renderJuki(){
   const D=day();
   $("jkList").innerHTML=machines().map((m,mi)=>{const r=D.juki[m]||{};const done=Object.keys(r).length===JUKI_ITEMS.length;const bad=Object.values(r).includes("×");const use=mcUsed(m,D.works);
@@ -650,8 +714,9 @@ function renderLoads(){
 function uniq(a){return [...new Set(a.filter(Boolean))]}
 function autoFill(){
   const D=day();
+  D.works=D.works.filter(k=>worksDB()[k]); // 削除した工種は外す
   if(!D.works.length){toast("今日の作業を選んでください");return}
-  const W=D.works.map(k=>WORKS[k]).filter(Boolean);const wa=WEATHER_ADD[D.weather];const tg=tagsOf(D.works);
+  const W=D.works.map(k=>worksDB()[k]).filter(Boolean);const wa=WEATHER_ADD[D.weather];const tg=tagsOf(D.works);
   // 班（1班目に集約）
   const c=D.crews[0];
   c.work=D.works.join("、");
@@ -685,13 +750,13 @@ function dayInsAll(W,s){
   return out.concat(rest);
 }
 // KY：危険のポイントと対策の組を日替わりで3つずつ
-function dayPairs(w,s){return rot(w.hz.map((h,i)=>[h,w.ac[i]||""]),dayNo(s)*3)}
+function dayPairs(w,s){return rot(w.hz.map((h,i)=>[h,w.ac[i]||""]).filter(p=>p[0]),dayNo(s)*3)}
 function dayGoal(w,s){const g=[].concat(w.goal||[]);return g.length?g[dayNo(s)%g.length]:""}
 // 書き出し5文字が同じもの（例：「吊り荷の下に～」）は同じ趣旨とみなして重ねない
 function similar(a,b){return a===b||a.slice(0,5)===b.slice(0,5)}
 function pickRR(W,f,n){const out=[];const m=Math.max(0,...W.map(w=>f(w).length));for(let r=0;r<m&&out.length<n;r++)W.forEach(w=>{const v=f(w)[r];if(v&&out.length<n&&!out.some(o=>similar(o,v)))out.push(v)});return out}
 function kyFromDay(){
-  const D=day(),K=D.ky;const W=D.works.map(k=>WORKS[k]).filter(Boolean);const wa=WEATHER_ADD[D.weather];
+  const D=day(),K=D.ky;const W=D.works.map(k=>worksDB()[k]).filter(Boolean);const wa=WEATHER_ADD[D.weather];
   K.work=D.works.join("、");
   // 危険のポイントと対策は同じ番号どうしが対応しているので、組のまま拾う
   const P=W.map(w=>dayPairs(w,CUR));const pairs=[];const m=Math.max(0,...P.map(x=>x.length));
@@ -737,8 +802,14 @@ document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;const D=day();
   if(b.dataset.t){goTab(b.dataset.t);return}
   if(b.dataset.hd){const ds=b.dataset.hd;if(!DB.set.holidays)DB.set.holidays=HOLIDAYS.slice();const H=DB.set.holidays,j=H.indexOf(ds);if(j>=0)H.splice(j,1);else{H.push(ds);H.sort()}save();renderAll();return}
+  if(b.dataset.wkopen!==undefined){const k=b.dataset.wkopen;WK_OPEN=WK_OPEN===k?null:k;document.activeElement&&document.activeElement.blur();renderWk();return}
+  if(b.dataset.wktag){const w=worksEdit()[WK_OPEN],t=b.dataset.wktag;w.tg=w.tg||[];w.tg=w.tg.includes(t)?w.tg.filter(x=>x!==t):[...w.tg,t];save();renderWk();return}
+  if(b.dataset.wkpadd!==undefined){const w=worksEdit()[WK_OPEN];w.hz.push("");w.ac.push("");save();renderWk();return}
+  if(b.dataset.wkpdel!==undefined){const w=worksEdit()[WK_OPEN],i=+b.dataset.wkpdel;w.hz.splice(i,1);w.ac.splice(i,1);save();renderWk();return}
+  if(b.dataset.wkdel!==undefined){if(!confirm("工種「"+WK_OPEN+"」を削除します。工程表からも外れます。よろしいですか？"))return;const k=WK_OPEN;delete worksEdit()[k];
+    if(DB.set.plan||PLAN.some(p=>p[2].includes(k)))planEdit().forEach(p=>{p[2]=p[2].filter(x=>x!==k)});WK_OPEN=null;planChanged();toast("削除しました");return}
   if(b.dataset.plopen){const i=+b.dataset.plopen;PL_OPEN=PL_OPEN===i?null:i;renderPlan();return}
-  if(b.dataset.plw){const [i,k]=b.dataset.plw.split("|");const w=planEdit()[+i][2];const j=w.indexOf(k);if(j>=0)w.splice(j,1);else w.push(k);w.sort((x,y)=>ORDER.indexOf(x)-ORDER.indexOf(y));planChanged();return}
+  if(b.dataset.plw){const [i,k]=b.dataset.plw.split("|");const w=planEdit()[+i][2];const j=w.indexOf(k);if(j>=0)w.splice(j,1);else w.push(k);w.sort((x,y)=>order().indexOf(x)-order().indexOf(y));planChanged();return}
   if(b.dataset.pldel){if(!confirm("この行を工程表から削除します。よろしいですか？"))return;planEdit().splice(+b.dataset.pldel,1);PL_OPEN=null;planChanged();toast("削除しました");return}
   if(b.dataset.w){D.weather=b.dataset.w;save();renderAll();return}
   if(b.dataset.k){const k=b.dataset.k;D.works=D.works.includes(k)?D.works.filter(x=>x!==k):[...D.works,k];save();renderAll();return}
@@ -755,6 +826,9 @@ document.addEventListener("click",e=>{
     case "autoFill":autoFill();break;
     case "aiFill":aiFill();break;
     case "copyPrev":copyPrev();break;
+    case "wkAdd":{const W=worksEdit();let n="新しい工種",i=2;while(W[n])n="新しい工種"+i++;W[n]={mat:"",ins:[],hz:["","",""],ac:["","",""],goal:[],tg:[]};WK_OPEN=n;save();renderAll();toast("工種名と文章を入れてください");break}
+    case "wkReset":if(confirm("工種と定型文を最初の内容に戻します。画面で直した内容は消えます。よろしいですか？")){delete DB.set.works;WK_OPEN=null;save();renderAll();toast("最初の工種・定型文に戻しました")}break;
+    case "carReset":if(confirm("車両台帳を筒賀建設㈱の車両一覧（8台）に入れ直します。今の台帳の内容は消えます。よろしいですか？")){DB.set.cars=CARS_DEFAULT;save();renderAll();toast("車両一覧を入れました")}break;
     case "hdPrev":hdMove(-1);break;
     case "hdNext":hdMove(1);break;
     case "hdReset":if(confirm("休日を最初の内容（会社カレンダー）に戻します。よろしいですか？")){delete DB.set.holidays;save();renderAll();toast("最初の休日に戻しました")}break;
@@ -778,6 +852,8 @@ document.addEventListener("input",e=>{
   if(t.dataset.hz!==undefined){D.ky.hz[+t.dataset.hz]=t.value;save();return}
   if(t.dataset.ac!==undefined){D.ky.ac[+t.dataset.ac]=t.value;save();return}
   if(t.dataset.pl!==undefined)return; // 工程表の日付は change で反映
+  if(t.dataset.wkname!==undefined)return; // 工種名は change で反映
+  if(wkInput(t))return;
   const map={materials:"materials",next:"next",coord:"coord",treat:"treat",correct:"correct",remarks:"remarks"};
   if(map[t.id]){D[map[t.id]]=t.value;save();return}
   const km={kyWork:"work",kyGoal:"goal",kyCo:"co",kyLeader:"leader",kyNum:"num"};
@@ -790,6 +866,7 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("change",e=>{
   const t=e.target;
+  if(t.dataset.wkname!==undefined){const to=t.value.trim(),from=WK_OPEN;if(!to||to===from){t.value=from;return}if(worksDB()[to]){toast("同じ名前の工種があります");t.value=from;return}renameWork(from,to);WK_OPEN=to;save();t.blur();renderAll();toast("工種名を変えました");return}
   if(t.dataset.pl!==undefined){if(!t.value)return;planEdit()[+t.dataset.pl][+t.dataset.pf]=t.value;save();t._dirty=true;return}
   if(e.target.id==="sStamp"){DB.set.stamp=e.target.checked;save()}if(e.target.id==="ldCar")e.target.dispatchEvent(new Event("input",{bubbles:true}))});
 // 工程表の日付は、日付選択を閉じたときに画面へ反映（選択中に描き直すとiPhoneの日付選択が閉じるため）

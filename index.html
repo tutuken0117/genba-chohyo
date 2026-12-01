@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="安全帳票">
 <meta name="theme-color" content="#1f6f4a">
 <style>
-:root{--bg:#f4f5f7;--card:#fff;--ink:#1d2430;--sub:#6a7383;--line:#d9dde3;--acc:#1f6f4a;--acc2:#e8f3ed;--warn:#b3261e;--stamp:#d33;}
+:root{--stampink:#d7263d;--bg:#f4f5f7;--card:#fff;--ink:#1d2430;--sub:#6a7383;--line:#d9dde3;--acc:#1f6f4a;--acc2:#e8f3ed;--warn:#b3261e;--stamp:#d33;}
 *{box-sizing:border-box}
 body{margin:0;font-family:-apple-system,"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;-webkit-text-size-adjust:100%}
 header{position:sticky;top:0;z-index:20;background:var(--acc);color:#fff;padding:10px 12px calc(8px) 12px;padding-top:max(10px,env(safe-area-inset-top))}
@@ -82,9 +82,13 @@ table.mini td,table.mini th{border-bottom:1px solid var(--line);padding:5px 4px;
 .pg table{border-collapse:collapse;width:100%}
 .pg td,.pg th{border:0.6pt solid #000;padding:0.6mm 1mm;vertical-align:middle;font-weight:normal}
 .stampbox{display:inline-block;border:0.6pt solid #000;width:16mm;text-align:center;font-size:7pt;vertical-align:top}
-.stampbox div:first-child{border-bottom:0.6pt solid #000;padding:0.4mm}
-.stampbox div:last-child{height:13mm;display:flex;align-items:center;justify-content:center}
-.stamp{width:11mm;height:11mm;border:0.9pt solid var(--stamp);border-radius:50%;color:var(--stamp);display:flex;align-items:center;justify-content:center;font-size:8pt;line-height:1;writing-mode:vertical-rl;letter-spacing:-0.5pt;font-weight:bold}
+.stampbox>div:first-child{border-bottom:0.6pt solid #000;padding:0.4mm}
+.stampbox>div:last-child{height:13mm;display:flex;align-items:center;justify-content:center}
+/* 印影：シャチハタ ネーム9（直径9.5mm）相当。朱色の細い丸枠に姓を縦に並べる */
+.stamp{flex:none;width:9.5mm;height:9.5mm;box-sizing:border-box;border:0.45mm solid var(--stampink);border-radius:50%;color:var(--stampink);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho","MS Mincho",serif;font-weight:600;line-height:.98;opacity:.92;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;transform:rotate(-2deg)}
+.stamp span{display:block;transform-origin:center}
 .vt{writing-mode:vertical-rl;text-align:center;letter-spacing:1pt}
 .ctr{text-align:center}.big{font-size:15pt;letter-spacing:2pt}
 </style>
@@ -989,7 +993,12 @@ $("date").addEventListener("change",e=>{if(!e.target.value)return;CUR=e.target.v
 $("imp").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.days||!d.set)throw 0;if(confirm("今のデータを、読み込んだバックアップで置き換えます。よろしいですか？")){DB=norm(d);PL_OPEN=null;save();renderAll();toast("読み込みました")}}catch(x){toast("読み込めないファイルです")}};r.readAsText(f)});
 
 /* ===================== 印刷 ===================== */
-function stamp(name){if(!DB.set.stamp||!name)return"";const sur=name.split(/\s|　/)[0];return `<div class="stamp">${esc(sur)}</div>`}
+function stamp(name){
+  if(!DB.set.stamp||!name)return"";const ch=[...name.split(/\s|　/)[0]].slice(0,4);
+  // 文字数に合わせて大きさを変える（3文字以上は横長に詰める＝実際の印鑑と同じ）
+  const f={1:[5.2,1],2:[3.4,1.15],3:[2.55,1.38],4:[1.95,1.7]}[ch.length]||[1.95,1.7];
+  return `<div class="stamp">${ch.map(c=>`<span style="font-size:${f[0]}mm;transform:scaleX(${f[1]})">${esc(c)}</span>`).join("")}</div>`;
+}
 function sbox(label,name){return `<div class="stampbox"><div>${label}</div><div>${stamp(name)}</div></div>`}
 function nl(s){return esc(s).replace(/\n/g,"<br>")}
 function nippoHTML(ds){

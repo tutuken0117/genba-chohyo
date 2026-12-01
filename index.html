@@ -55,7 +55,6 @@ table.mini td,table.mini th{border-bottom:1px solid var(--line);padding:5px 4px;
 .ng{color:var(--warn);font-weight:700}.ok{color:var(--acc);font-weight:700}
 .hidden{display:none!important}
 .line{display:flex;gap:6px;align-items:center;margin-bottom:6px}.line input{flex:1}
-.crew.off{opacity:.55}
 .fold{cursor:pointer;-webkit-user-select:none;user-select:none}
 .fold .arw{display:inline-block;width:1.1em;color:var(--acc);transition:transform .15s}
 .card:not(.closed) .fold .arw{transform:rotate(90deg)}
@@ -170,8 +169,8 @@ table.mini td,table.mini th{border-bottom:1px solid var(--line);padding:5px 4px;
 <section id="t-juki" class="hidden">
   <div class="card">
     <h2>日常点検</h2>
-    <div class="note">点検して異常がなければ「全項目良好」を押すだけです。不良があれば「項目を見る」から項目をタップして×にします。点検する機械・設備は⚙設定の「点検表」で追加できます。</div>
-    <label class="f">点検者</label><input type="text" id="jkBy">
+    <div class="note">機械・設備ごとに点検者（オペなど）を選び、異常がなければ「全項目良好」を押すだけです。不良があれば「項目を見る」から項目をタップして×にします。点検者は前回と同じ人が最初から入ります。点検する機械・設備は⚙設定の「点検表」で追加できます。</div>
+    <datalist id="memberList"></datalist>
     <div id="jkList"></div>
     <div class="btns" style="margin-top:8px"><button class="btn p" id="jkPrintAll">今月の点検表を全部 印刷/PDF</button></div>
   </div>
@@ -181,15 +180,21 @@ table.mini td,table.mini th{border-bottom:1px solid var(--line);padding:5px 4px;
 <section id="t-load" class="hidden">
   <div class="card">
     <h2>積載の記録</h2>
-    <div class="row">
-      <div><label class="f">積載物</label><select id="ldItem"></select></div>
-      <div><label class="f">車番</label><select id="ldCar"></select></div>
+    <label class="f">積載物</label><select id="ldItem"></select>
+    <label class="f">確認の方法</label>
+    <div class="chips" id="ldMode"></div>
+    <div id="ldVis">
+      <div class="note" style="margin:8px 0 4px">積込みを目視で確認し、過積載がなければ車両をタップしてください（1回タップで1回分を記録）。</div>
+      <div class="btns" id="ldCars"></div>
     </div>
-    <div class="row">
-      <div><label class="f">計測した積載量（kg）</label><input type="number" id="ldKg" inputmode="numeric"></div>
-      <div style="display:flex;align-items:flex-end"><button class="btn p" id="ldAdd" style="width:100%">記録する</button></div>
+    <div id="ldMeas" class="hidden">
+      <label class="f">車番</label><select id="ldCar"></select>
+      <div class="row">
+        <div><label class="f">計量した積載量（kg）</label><input type="number" id="ldKg" inputmode="numeric"></div>
+        <div style="display:flex;align-items:flex-end"><button class="btn p" id="ldAdd" style="width:100%">記録する</button></div>
+      </div>
+      <div class="note" id="ldJudge" style="margin-top:6px"></div>
     </div>
-    <div class="note" id="ldJudge" style="margin-top:6px"></div>
   </div>
   <div class="card"><h2>この日の記録</h2><table class="mini" id="ldTable"></table></div>
 </section>
@@ -640,8 +645,10 @@ function nextPlan(s){
 function nextText(s){const n=nextPlan(s);if(!n)return "";const d=parse(n.date);return (d.getMonth()+1)+"月"+d.getDate()+"日（"+"日月火水木金土"[d.getDay()]+"）　"+n.works.join("、")}
 function tagsOf(ws){const W=worksDB();return uniq(ws.flatMap(k=>(W[k]&&W[k].tg)||[]))}
 function ckApplicable(works){const t=tagsOf(works);return new Set([...CK_BASE,...t.flatMap(x=>CK_TAG[x]||[])])}
-// 点検対象が今日の作業で使われるか（true/false、判定しない種類は null）
-function inspUse(e,works){const k=INSP[e.kind];if(!k||!k.tag)return null;const t=tagsOf(works);return t.includes(k.tag)||(k.tag==="elec"&&t.includes("heat"))}
+// 点検者：その日の記録 → 無ければ前回その機械を点検した人
+function inspBy(ds,m){const D=DB.days[ds]||{};if(D.jukiBy2&&D.jukiBy2[m])return D.jukiBy2[m];if(D.juki&&D.juki[m]&&D.jukiBy)return D.jukiBy;return ""}
+function lastBy(m){const ks=Object.keys(DB.days).filter(k=>k<CUR).sort().reverse();for(const k of ks){const b=inspBy(k,m);if(b)return b}return ""}
+function setBy(D,m){D.jukiBy2=D.jukiBy2||{};if(!D.jukiBy2[m])D.jukiBy2[m]=lastBy(m)||""}
 // 巡視チェックを作業に合わせて付ける（×は残す）。対象外の分類は備考用に返す
 function applyChecks(D){
   const ap=ckApplicable(D.works);
@@ -675,7 +682,7 @@ function renderAll(){
   $("kyAc").innerHTML=K.ac.map((v,i)=>`<div class="line"><input type="text" data-ac="${i}" value="${esc(v)}"></div>`).join("");
   $("kyMembers").innerHTML=members().map(m=>`<button class="chip ${K.members.includes(m.name)?"on":""}" data-m="${esc(m.name)}">${esc(m.name)}</button>`).join("");
   // 重機
-  $("jkBy").value=D.jukiBy||S.agent||"";
+  $("memberList").innerHTML=members().map(m=>`<option value="${esc(m.name)}">`).join("");
   renderJuki();
   // 積載
   $("ldItem").innerHTML=(S.items||"").split(",").map(s=>s.trim()).filter(Boolean).map(s=>`<option>${esc(s)}</option>`).join("");
@@ -785,16 +792,22 @@ function members(){return (DB.set.members||"").split("\n").map(s=>s.trim()).filt
 function cars(){return (DB.set.cars||"").split("\n").map(s=>s.trim()).filter(Boolean).map(s=>{const a=s.split(/[,，]/).map(x=>x.trim());return {no:a[0],gross:+a[1]||0,tare:+a[2]||0,max:+a[3]||0,co:a[4]||"",type:a[5]||""}})}
 function renderJuki(){
   const D=day();
-  $("jkList").innerHTML=insps().map((e,mi)=>{const m=e.name,IT=inspItems(e);const r=D.juki[m]||{};const done=Object.keys(r).length===IT.length;const bad=Object.values(r).includes("×");const use=inspUse(e,D.works);
-    return `<div class="crew ${use===false?"off":""}"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><div><b>${esc(m)}</b><br><span class="note">${INSP[e.kind].label}${use===null?"":use?"　今日の作業で使用":"　今日の作業では使用予定なし"}</span></div>
+  $("jkList").innerHTML=insps().map((e,mi)=>{const m=e.name,IT=inspItems(e);const r=D.juki[m]||{};const done=Object.keys(r).length===IT.length;const bad=Object.values(r).includes("×");
+    const by=(D.jukiBy2&&D.jukiBy2[m]!=null)?D.jukiBy2[m]:(inspBy(CUR,m)||lastBy(m));
+    return `<div class="crew"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><div><b>${esc(m)}</b><br><span class="note">${INSP[e.kind].label}</span></div>
       <span class="${bad?"ng":done?"ok":""}">${bad?"不良あり":done?"良好":"未点検"}</span></div>
+      <div class="row" style="align-items:center;margin-top:4px"><div style="flex:0 0 auto;font-size:13px;color:var(--sub)">点検者</div><div><input type="text" list="memberList" data-jby="${mi}" value="${esc(by)}" placeholder="名簿から選ぶか入力"></div></div>
       <div class="btns" style="margin:6px 0"><button class="btn s p" data-jall="${mi}">全項目良好</button><button class="btn s" data-jopen="${mi}">項目を見る</button><button class="btn s" data-jclr="${mi}">クリア</button><button class="btn s" data-jprint="${mi}">今月の表を印刷</button></div>
       <div class="ck ${D._open===mi?"":"hidden"}">${IT.map((it,ii)=>`<div style="font-size:13px">${it.length>1?`<span class="note">${esc(it.slice(0,-1).join(" / "))}</span><br>`:""}${esc(it[it.length-1])}</div><button class="ckb ${r[ii]==="✓"?"o":r[ii]==="×"?"x":""}" data-jk="${mi}|${ii}">${r[ii]||""}</button>`).join("")}</div></div>`}).join("");
 }
 function judge(car,kg){const c=cars().find(x=>x.no===car);if(!c||!kg)return null;const total=c.tare+kg;return {c,total,ok:kg<=c.max&&total<=c.gross}}
+let LD_MODE="目視";
 function renderLoads(){
   const D=day();
-  $("ldTable").innerHTML=D.loads.length?`<tr><th>積載物</th><th>車番</th><th>計測</th><th>判定</th><th></th></tr>`+D.loads.map((l,i)=>{const j=judge(l.car,l.kg);return `<tr><td>${esc(l.item)}</td><td>${esc(l.car)}</td><td>${l.kg}kg</td><td class="${j&&j.ok?"ok":"ng"}">${j?(j.ok?"OK":"NG"):"-"}</td><td><button class="btn s w" data-ldel="${i}">削除</button></td></tr>`}).join(""):"<tr><td class='note'>まだ記録がありません</td></tr>";
+  $("ldMode").innerHTML=["目視","計量"].map(m=>`<button class="chip ${LD_MODE===m?"on":""}" data-ldmode="${m}">${m==="目視"?"目視で確認（ふだん）":"計量した"}</button>`).join("");
+  $("ldVis").classList.toggle("hidden",LD_MODE!=="目視");$("ldMeas").classList.toggle("hidden",LD_MODE!=="計量");
+  $("ldCars").innerHTML=cars().map(c=>{const n=D.loads.filter(l=>l.car===c.no&&l.mode==="目視").length;return `<button class="btn" data-ldvis="${esc(c.no)}" style="text-align:left;flex:1 1 46%">${esc(c.no)}<br><span class="note">${esc(c.type||c.co)}・最大${c.max}kg${n?`　<b class="ok">${n}回</b>`:""}</span></button>`}).join("")||"<div class='note'>⚙設定で車両台帳を登録してください</div>";
+  $("ldTable").innerHTML=D.loads.length?`<tr><th>積載物</th><th>車番</th><th>確認</th><th>判定</th><th></th></tr>`+D.loads.map((l,i)=>{const j=l.mode==="目視"?null:judge(l.car,l.kg);return `<tr><td>${esc(l.item)}</td><td>${esc(l.car)}</td><td>${l.mode==="目視"?"目視":l.kg+"kg"}</td><td class="${l.mode==="目視"||(j&&j.ok)?"ok":"ng"}">${l.mode==="目視"?"OK":j?(j.ok?"OK":"NG"):"-"}</td><td><button class="btn s w" data-ldel="${i}">削除</button></td></tr>`}).join(""):"<tr><td class='note'>まだ記録がありません</td></tr>";
 }
 
 /* ===================== 自動作成 ===================== */
@@ -878,7 +891,7 @@ async function aiFill(){
 function copyPrev(){
   const keys=Object.keys(DB.days).filter(k=>k<CUR).sort();if(!keys.length){toast("前の日のデータがありません");return}
   const src=JSON.parse(JSON.stringify(DB.days[keys[keys.length-1]]));
-  src.loads=[];src.juki={};src.treat="";src.correct="";
+  src.loads=[];src.juki={};src.jukiBy2={};src.treat="";src.correct="";
   DB.days[CUR]=src;save();renderAll();toast(wareki(keys[keys.length-1])+"をコピーしました");
 }
 
@@ -904,12 +917,14 @@ document.addEventListener("click",e=>{
   if(b.dataset.ck){const k=b.dataset.ck,v=D.checks[k]||"";D.checks[k]=v===""?"○":v==="○"?"×":"";save();renderChecks();return}
   if(b.dataset.m){const m=b.dataset.m,K=D.ky;K.members=K.members.includes(m)?K.members.filter(x=>x!==m):[...K.members,m];K.num=K.members.length||K.num;save();renderAll();return}
   if(b.dataset.del){D.crews.splice(+b.dataset.del,1);save();renderCrews();return}
-  if(b.dataset.jall){const e=insps()[+b.dataset.jall],m=e.name;D.juki[m]={};inspItems(e).forEach((_,i)=>D.juki[m][i]="✓");D.jukiBy=$("jkBy").value;save();renderJuki();toast(m+"：良好で記録");return}
+  if(b.dataset.jall){const e=insps()[+b.dataset.jall],m=e.name;D.juki[m]={};inspItems(e).forEach((_,i)=>D.juki[m][i]="✓");setBy(D,m);save();renderJuki();toast(m+"：良好で記録");return}
   if(b.dataset.jopen){const i=+b.dataset.jopen;D._open=D._open===i?null:i;renderJuki();return}
   if(b.dataset.jprint){printDocs(["insp:"+b.dataset.jprint]);return}
   if(b.dataset.ipdel){const e=insps()[+b.dataset.ipdel];if(!confirm("「"+e.name+"」を点検表から外します。記録済みの点検結果は残ります。よろしいですか？"))return;insps().splice(+b.dataset.ipdel,1);save();renderAll();return}
   if(b.dataset.jclr){const m=insps()[+b.dataset.jclr].name;delete D.juki[m];save();renderJuki();return}
-  if(b.dataset.jk){const [mi,ii]=b.dataset.jk.split("|").map(Number);const m=insps()[mi].name;D.juki[m]=D.juki[m]||{};const v=D.juki[m][ii]||"";D.juki[m][ii]=v===""?"✓":v==="✓"?"×":"";if(!D.juki[m][ii])delete D.juki[m][ii];save();renderJuki();return}
+  if(b.dataset.jk){const [mi,ii]=b.dataset.jk.split("|").map(Number);const m=insps()[mi].name;D.juki[m]=D.juki[m]||{};setBy(D,m);const v=D.juki[m][ii]||"";D.juki[m][ii]=v===""?"✓":v==="✓"?"×":"";if(!D.juki[m][ii])delete D.juki[m][ii];save();renderJuki();return}
+  if(b.dataset.ldmode){LD_MODE=b.dataset.ldmode;renderLoads();return}
+  if(b.dataset.ldvis){D.loads.push({item:$("ldItem").value,car:b.dataset.ldvis,kg:null,mode:"目視"});save();renderLoads();toast(b.dataset.ldvis+"：目視OKで記録");return}
   if(b.dataset.ldel){D.loads.splice(+b.dataset.ldel,1);save();renderLoads();return}
   switch(b.id){
     case "autoFill":autoFill();break;
@@ -931,7 +946,7 @@ document.addEventListener("click",e=>{
     case "allOk":{const na=applyChecks(D);setNaRemark(D,na);save();renderAll();toast("今日の作業に関係する項目を○にしました");break}
     case "clrCk":D.checks={};save();renderChecks();break;
     case "kyAuto":kyFromDay();save();renderAll();toast("日報からKYを作成しました");break;
-    case "ldAdd":{const kg=+$("ldKg").value,car=$("ldCar").value;if(!car||!kg){toast("車番と積載量を入れてください");return}D.loads.push({item:$("ldItem").value,car,kg});$("ldKg").value="";save();renderLoads();const j=judge(car,kg);toast(j?(j.ok?"OK：記録しました":"NG：積載超過です"):"記録しました");break}
+    case "ldAdd":{const kg=+$("ldKg").value,car=$("ldCar").value;if(!car||!kg){toast("車番と積載量を入れてください");return}D.loads.push({item:$("ldItem").value,car,kg,mode:"計量"});$("ldKg").value="";save();renderLoads();const j=judge(car,kg);toast(j?(j.ok?"OK：記録しました":"NG：積載超過です"):"記録しました");break}
     case "pNippo":printDocs(["nippo"]);break;
     case "pKy":printDocs(["ky"]);break;
     case "pMore":{const c=prompt("印刷する表を番号で選んでください\n1：点検表（今月・全部）\n2：積載管理表（今月）\n3：今月の日報をまとめて\n4：今月のKYをまとめて","1");if(c==="1")printDocs(["insp"]);if(c==="2")printDocs(["load"]);if(c==="3")printMonth("nippo");if(c==="4")printMonth("ky");break}
@@ -950,7 +965,7 @@ document.addEventListener("input",e=>{
   if(map[t.id]){D[map[t.id]]=t.value;save();return}
   const km={kyWork:"work",kyGoal:"goal",kyCo:"co",kyLeader:"leader",kyNum:"num"};
   if(km[t.id]){D.ky[km[t.id]]=t.value;save();return}
-  if(t.id==="jkBy"){D.jukiBy=t.value;save();return}
+  if(t.dataset.jby!==undefined){const m=insps()[+t.dataset.jby].name;D.jukiBy2=D.jukiBy2||{};D.jukiBy2[m]=t.value;save();return}
   const sm={sProject:"project",sInst:"inst",sAgent:"agent",sChief:"chief",sPatrol:"patrol",sMembers:"members",sCars:"cars",sItems:"items",sKey:"key"};
   if(sm[t.id]){S[sm[t.id]]=t.value;save();return}
   if(t.id==="sStamp"){S.stamp=t.checked;save();return}
@@ -1043,7 +1058,7 @@ function inspHTML(e){
     if(r>0&&same(r,r-1))return "";let k=1;while(same(r,r+k))k++;
     return `<td rowspan="${k}" ${j===0&&L===2?'class="vt" style="font-size:7pt"':""}>${esc(IT[r][j])}</td>`};
   const right=K.nameLabel?`${K.nameLabel}：${esc(mc)}　　`:(mc!==K.label?esc(mc)+"　　":"");
-  const by=ds=>{const D=DB.days[ds]||{};const r=(D.juki||{})[mc];return r&&Object.keys(r).length?[...(D.jukiBy||"").split(/\s|　/)[0]].map(esc).join("<br>"):""};
+  const by=ds=>{const D=DB.days[ds]||{};const r=(D.juki||{})[mc];return r&&Object.keys(r).length?[...inspBy(ds,mc).split(/\s|　/)[0]].map(esc).join("<br>"):""};
   return `<div class="pg"><div class="ctr" style="font-size:15pt;letter-spacing:2pt">${K.title}</div>
     <div style="display:flex;justify-content:space-between;margin:2mm 0;font-size:9pt"><div>現場名：${esc(S.project)}</div><div>${right}${y}年${m+1}月</div></div>
     <table style="font-size:7pt"><tr>${L?`<th colspan="${L}" style="width:${W.reduce((a,b)=>a+b,0)}mm">点検箇所</th>`:""}<th style="width:${cw}mm">点検内容</th>${days.map(ds=>`<th class="ctr" style="width:5mm">${parse(ds).getDate()}<br>${"日月火水木金土"[parse(ds).getDay()]}</th>`).join("")}</tr>
@@ -1053,11 +1068,13 @@ function inspHTML(e){
 }
 function loadHTML(){
   const d=parse(CUR),y=d.getFullYear(),m=d.getMonth();const S=DB.set;const rows=[];
-  Object.keys(DB.days).sort().forEach(ds=>{const dd=parse(ds);if(dd.getFullYear()===y&&dd.getMonth()===m)(DB.days[ds].loads||[]).forEach(l=>rows.push([ds,l]))});
+  Object.keys(DB.days).sort().forEach(ds=>{const dd=parse(ds);if(dd.getFullYear()===y&&dd.getMonth()===m)(DB.days[ds].loads||[]).forEach(l=>{
+    // 目視は同じ日・車両・積載物をまとめて「目視×回数」にする
+    if(l.mode==="目視"){const r=rows.find(([d,x])=>d===ds&&x.mode==="目視"&&x.car===l.car&&x.item===l.item);if(r){r[1].n++;return}rows.push([ds,{...l,n:1}])}else rows.push([ds,l])})});
   return `<div class="pg"><div class="ctr" style="font-size:15pt;letter-spacing:3pt">積載管理表</div><div style="margin:2mm 0;font-size:9pt">工事名：${esc(S.project)}　　${y}年${m+1}月　　　単位：kg</div>
   <table style="font-size:8.5pt"><tr><th rowspan="2">日付</th><th rowspan="2">積載物</th><th rowspan="2">車番</th><th colspan="2">車体総重量</th><th>車両重量</th><th colspan="2">積載量</th><th rowspan="2">判定</th></tr>
   <tr><th>車検証</th><th>計測量</th><th>車検証</th><th>車検証</th><th>計測量</th></tr>
-  ${rows.map(([ds,l])=>{const j=judge(l.car,l.kg);const c=j?j.c:{};return `<tr style="height:6.5mm"><td>${wareki(ds)}</td><td>${esc(l.item)}</td><td class="ctr">${esc(l.car)}</td><td class="ctr">${c.gross||""}</td><td class="ctr">${j?j.total:""}</td><td class="ctr">${c.tare||""}</td><td class="ctr">${c.max||""}</td><td class="ctr">${l.kg}</td><td class="ctr">${j?(j.ok?"ＯＫ":"ＮＧ"):""}</td></tr>`}).join("")||`<tr><td colspan="9">記録なし</td></tr>`}</table></div>`;
+  ${rows.map(([ds,l])=>{const vis=l.mode==="目視";const j=vis?null:judge(l.car,l.kg);const c=j?j.c:(cars().find(x=>x.no===l.car)||{});return `<tr style="height:6.5mm"><td>${wareki(ds)}</td><td>${esc(l.item)}</td><td class="ctr">${esc(l.car)}</td><td class="ctr">${c.gross||""}</td><td class="ctr">${vis?"目視":j?j.total:""}</td><td class="ctr">${c.tare||""}</td><td class="ctr">${c.max||""}</td><td class="ctr">${vis?"目視"+(l.n>1?"×"+l.n:""):l.kg}</td><td class="ctr">${vis?"ＯＫ":j?(j.ok?"ＯＫ":"ＮＧ"):""}</td></tr>`}).join("")||`<tr><td colspan="9">記録なし</td></tr>`}</table></div>`;
 }
 function printDocs(kinds){
   let h="";for(const k of kinds){if(k==="nippo")h+=nippoHTML(CUR);if(k==="ky")h+=kyHTML(CUR);if(k==="insp")h+=insps().map(inspHTML).join("");if(k.startsWith("insp:")){const e=insps()[+k.slice(5)];if(e)h+=inspHTML(e)}if(k==="load")h+=loadHTML()}

@@ -79,7 +79,8 @@ table.mini td,table.mini th{border-bottom:1px solid var(--line);padding:5px 4px;
 #pv .pvn{flex:1;font-size:13px;text-align:center}
 #pv .pvz{width:34px;padding:7px 0;text-align:center}
 #pvBody{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:10px}
-#pvBody .sheet{background:#fff;width:297mm;min-height:210mm;padding:8mm;box-sizing:border-box;margin:0 auto 12px;box-shadow:0 2px 8px rgba(0,0,0,.35);color:#000}
+#pvBody .sw{margin:0 auto 12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.35);background:#fff}
+#pvBody .sheet{background:#fff;width:297mm;min-height:210mm;padding:8mm;box-sizing:border-box;color:#000;transform-origin:0 0}
 #pvBody .pg{font-family:"MS Mincho","ＭＳ 明朝","Hiragino Mincho ProN","Yu Mincho",serif;color:#000}
 #pvBody .sno{color:#dfe3ea;font-size:12px;text-align:center;margin:-6px 0 10px}
 @media print{
@@ -1129,12 +1130,12 @@ function printMonth(kind){
 /* 印刷プレビュー：画面で確認してから印刷/PDF */
 let PVZ=0;
 function pvFit(){const b=$("pvBody");const w=b.clientWidth-20;const mm=297*96/25.4;return Math.min(1,w/mm)}
-function pvZoom(){const z=PVZ||pvFit();for(const el of $("pvBody").querySelectorAll(".sheet"))el.style.zoom=z}
+function pvZoom(){const z=PVZ||pvFit();for(const el of $("pvBody").querySelectorAll(".sheet")){el.style.transform="scale("+z+")";const w=el.parentNode;w.style.width=el.offsetWidth*z+"px";w.style.height=el.offsetHeight*z+"px"}}
 function showPreview(h){
   $("print").innerHTML=h;
   if(!h){toast("印刷する内容がありません");return}
   const t=document.createElement("div");t.innerHTML=h;const pgs=[...t.children];
-  $("pvBody").innerHTML=pgs.map((p,i)=>'<div class="sheet">'+p.outerHTML+'</div>'+(pgs.length>1?'<div class="sno">'+(i+1)+' / '+pgs.length+'</div>':'')).join("");
+  $("pvBody").innerHTML=pgs.map((p,i)=>'<div class="sw"><div class="sheet">'+p.outerHTML+'</div></div>'+(pgs.length>1?'<div class="sno">'+(i+1)+' / '+pgs.length+'</div>':'')).join("");
   $("pvN").textContent="プレビュー "+pgs.length+"枚";
   PVZ=0;$("pv").classList.add("on");document.body.style.overflow="hidden";pvZoom();$("pvBody").scrollTop=0;
 }

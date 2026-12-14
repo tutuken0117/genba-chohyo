@@ -1018,7 +1018,7 @@ function nl(s){return esc(s).replace(/\n/g,"<br>")}
 function nippoHTML(ds){
   const D=DB.days[ds]||blankDayFor(ds),S=DB.set;
   const crews=D.crews.slice();while(crews.length<5)crews.push({});
-  const ckRows=side=>{let h="";for(const [g,its] of CHECKS[side]){its.forEach((t,i)=>{const k=g+"|"+t;h+=`<tr style="height:4.6mm">${i===0?`<td rowspan="${its.length}" class="vt" style="width:6mm;font-size:7.5pt">${g}</td>`:""}<td style="font-size:7.5pt">${esc(t)}</td><td class="ctr" style="width:9mm">${t?esc(D.checks[k]||""):""}</td><td style="width:20mm;font-size:7pt"></td></tr>`})}return h};
+  const ckRows=side=>{let h="";for(const [g,its] of CHECKS[side]){its.forEach((t,i)=>{const k=g+"|"+t;h+=`<tr style="height:4.6mm">${i===0?`<td rowspan="${its.length}" class="vt" style="width:6mm;font-size:7.5pt">${g}</td>`:""}<td style="font-size:7.5pt;white-space:nowrap;overflow:hidden">${esc(t)}</td><td class="ctr" style="width:9mm">${t?esc(D.checks[k]||""):""}</td><td style="width:20mm;font-size:7pt"></td></tr>`})}return h};
   const bad=Object.values(D.checks).includes("×");
   const hours=[8,9,10,11,12,13,14,15,16,17];
   return `<div class="pg"><table style="border:none"><tr>
@@ -1043,8 +1043,8 @@ function nippoHTML(ds){
       <tr><th class="ctr" style="letter-spacing:3pt;height:7mm">安全巡視点検記録</th><th style="width:12mm;font-size:7.5pt">巡視時間</th>${hours.map(h=>`<th class="ctr" style="width:5.5mm;font-size:7pt">${h}<br>${D.hours.includes(h)?"○":""}</th>`).join("")}</tr>
     </table>
     <table style="margin-top:-0.6pt"><tr>
-      <td style="padding:0;border:none;width:50%;vertical-align:top"><table><tr style="font-size:7.5pt"><th colspan="2" class="ctr">項目</th><th class="ctr">良・否</th><th class="ctr">処置</th></tr>${ckRows("L")}</table></td>
-      <td style="padding:0;border:none;width:50%;vertical-align:top"><table><tr style="font-size:7.5pt"><th colspan="2" class="ctr">項目</th><th class="ctr">良・否</th><th class="ctr">処置</th></tr>${ckRows("R")}</table></td>
+      <td style="padding:0;border:none;width:50%;vertical-align:top"><table style="table-layout:fixed"><colgroup><col style="width:6mm"><col><col style="width:9mm"><col style="width:20mm"></colgroup><tr style="font-size:7.5pt"><th colspan="2" class="ctr">項目</th><th class="ctr">良・否</th><th class="ctr">処置</th></tr>${ckRows("L")}</table></td>
+      <td style="padding:0;border:none;width:50%;vertical-align:top"><table style="table-layout:fixed"><colgroup><col style="width:6mm"><col><col style="width:9mm"><col style="width:20mm"></colgroup><tr style="font-size:7.5pt"><th colspan="2" class="ctr">項目</th><th class="ctr">良・否</th><th class="ctr">処置</th></tr>${ckRows("R")}</table></td>
     </tr></table>
     <table style="margin-top:-0.6pt">
       <tr style="height:11mm"><th style="width:28mm">安全点検結果</th><td class="ctr" style="font-size:16pt">${Object.keys(D.checks).length?(bad?"否":"良"):""}</td></tr>

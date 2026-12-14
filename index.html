@@ -70,9 +70,21 @@ table.mini td,table.mini th{border-bottom:1px solid var(--line);padding:5px 4px;
 
 /* ---------- 印刷 ---------- */
 #print{display:none}
+/* ---------- プレビュー ---------- */
+#pv{position:fixed;inset:0;z-index:50;background:#5b6270;display:none;flex-direction:column}
+#pv.on{display:flex}
+#pv .pvh{display:flex;align-items:center;gap:6px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:#2b313b;color:#fff}
+#pv .pvh .btn{padding:7px 10px}
+#pv .pvh .go{background:var(--acc);color:#fff;border-color:var(--acc)}
+#pv .pvn{flex:1;font-size:13px;text-align:center}
+#pv .pvz{width:34px;padding:7px 0;text-align:center}
+#pvBody{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:10px}
+#pvBody .sheet{background:#fff;width:297mm;min-height:210mm;padding:8mm;box-sizing:border-box;margin:0 auto 12px;box-shadow:0 2px 8px rgba(0,0,0,.35);color:#000}
+#pvBody .pg{font-family:"MS Mincho","ＭＳ 明朝","Hiragino Mincho ProN","Yu Mincho",serif;color:#000}
+#pvBody .sno{color:#dfe3ea;font-size:12px;text-align:center;margin:-6px 0 10px}
 @media print{
   body{background:#fff}
-  header,main,.bar,.toast{display:none!important}
+  header,main,.bar,.toast,#pv{display:none!important}
   #print{display:block}
   @page{size:A4 landscape;margin:8mm}
   .pg{page-break-after:always;font-family:"MS Mincho","ＭＳ 明朝","Hiragino Mincho ProN","Yu Mincho",serif;color:#000}
@@ -280,6 +292,7 @@ table.mini td,table.mini th{border-bottom:1px solid var(--line);padding:5px 4px;
 </div>
 <div class="toast" id="toast"></div>
 <div id="print"></div>
+<div id="pv"><div class="pvh"><button class="btn" id="pvClose">✕ 閉じる</button><span class="pvn" id="pvN"></span><button class="btn pvz" id="pvOut">－</button><button class="btn pvz" id="pvIn">＋</button><button class="btn go" id="pvPrint">印刷/PDF</button></div><div id="pvBody"></div></div>
 
 <script>
 /* ===================== 工事固有の知識 ===================== */
@@ -1106,13 +1119,31 @@ function visHTML(){
 }
 function printDocs(kinds){
   let h="";for(const k of kinds){if(k==="nippo")h+=nippoHTML(CUR);if(k==="ky")h+=kyHTML(CUR);if(k==="insp")h+=insps().map(inspHTML).join("");if(k.startsWith("insp:")){const e=insps()[+k.slice(5)];if(e)h+=inspHTML(e)}if(k==="load")h+=loadHTML();if(k==="vis")h+=visHTML()}
-  $("print").innerHTML=h;setTimeout(()=>window.print(),50);
+  showPreview(h);
 }
 function printMonth(kind){
   const d=parse(CUR);const ks=Object.keys(DB.days).filter(ds=>{const x=parse(ds);return x.getFullYear()===d.getFullYear()&&x.getMonth()===d.getMonth()}).sort();
   if(!ks.length){toast("今月のデータがありません");return}
-  $("print").innerHTML=ks.map(ds=>kind==="nippo"?nippoHTML(ds):kyHTML(ds)).join("");setTimeout(()=>window.print(),50);
+  showPreview(ks.map(ds=>kind==="nippo"?nippoHTML(ds):kyHTML(ds)).join(""));
 }
+/* 印刷プレビュー：画面で確認してから印刷/PDF */
+let PVZ=0;
+function pvFit(){const b=$("pvBody");const w=b.clientWidth-20;const mm=297*96/25.4;return Math.min(1,w/mm)}
+function pvZoom(){const z=PVZ||pvFit();for(const el of $("pvBody").querySelectorAll(".sheet"))el.style.zoom=z}
+function showPreview(h){
+  $("print").innerHTML=h;
+  if(!h){toast("印刷する内容がありません");return}
+  const t=document.createElement("div");t.innerHTML=h;const pgs=[...t.children];
+  $("pvBody").innerHTML=pgs.map((p,i)=>'<div class="sheet">'+p.outerHTML+'</div>'+(pgs.length>1?'<div class="sno">'+(i+1)+' / '+pgs.length+'</div>':'')).join("");
+  $("pvN").textContent="プレビュー "+pgs.length+"枚";
+  PVZ=0;$("pv").classList.add("on");document.body.style.overflow="hidden";pvZoom();$("pvBody").scrollTop=0;
+}
+function closePreview(){$("pv").classList.remove("on");document.body.style.overflow="";$("pvBody").innerHTML=""}
+$("pvClose").onclick=closePreview;
+$("pvPrint").onclick=()=>window.print();
+$("pvIn").onclick=()=>{PVZ=Math.min(1.5,(PVZ||pvFit())*1.25);pvZoom()};
+$("pvOut").onclick=()=>{PVZ=Math.max(0.2,(PVZ||pvFit())/1.25);pvZoom()};
+addEventListener("resize",()=>{if($("pv").classList.contains("on")&&!PVZ)pvZoom()});
 
 /* ===================== 設定の折りたたみ（見出しをタップで開閉） ===================== */
 const FOLD_KEY="genba-fold-open";

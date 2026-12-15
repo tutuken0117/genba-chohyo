@@ -621,7 +621,9 @@ const JUKI_ITEMS = [["ラジエータ/ホース/キャップ","冷却水の量 �
 INSP.heavy.items = JUKI_ITEMS;
 
 // 協力業者・作業責任者のリスト（初期値。設定で編集）
-const COS_DEFAULT = ["筒賀建設㈱","有限会社広島圧送","株式会社中前","株式会社テイケイ西日本 広島支社"].join("\n");
+const COS_DEFAULT = ["筒賀建設㈱","㈲広島圧送","㈱中前","㈱テイケイ西日本 広島支社"].join("\n");
+// 会社名の正式名 → 略称（以前の版で入れた正式名を直す）
+const CO_ABBR = {"有限会社広島圧送":"㈲広島圧送","株式会社中前":"㈱中前","株式会社テイケイ西日本 広島支社":"㈱テイケイ西日本 広島支社"};
 const LEADS_DEFAULT = "佐々木";
 
 /* ===================== 保存 ===================== */
@@ -633,6 +635,8 @@ function norm(d){
   // 工程表とAI（APIキー）は使わなくなったので消す
   delete d.set.plan;delete d.set.key;
   if(d.set.cos==null)d.set.cos=COS_DEFAULT;
+  if(!d.set.cosAbbr1){d.set.cosAbbr1=true;const ab=v=>CO_ABBR[v]||v;d.set.cos=listOf(d.set.cos).map(ab).join("\n");
+    for(const D of Object.values(d.days||{})){(D.crews||[]).forEach(c=>c.co=ab(c.co));if(D.ky)D.ky.co=ab(D.ky.co)}}
   if(!d.set.cosAdded1){d.set.cosAdded1=true;const have=listOf(d.set.cos);d.set.cos=have.concat(listOf(COS_DEFAULT).filter(x=>!have.includes(x))).join("\n")}if(d.set.leads==null)d.set.leads=LEADS_DEFAULT;
   if(!(d.set.cars||"").trim())d.set.cars=CARS_DEFAULT;
   // 以前の「重機」一覧（1行1台）を点検対象の一覧に移す

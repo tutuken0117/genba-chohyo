@@ -267,9 +267,9 @@ details.more>summary::before{content:"▶ "}details.more[open]>summary::before{c
     <textarea id="sMembers" style="min-height:110px"></textarea>
   </div>
   <div class="card">
-    <h2>協力業者・作業責任者のリスト</h2>
-    <div class="note">日報・KYの「協力業者」「会社名」「作業責任者」「リーダー名」で選べるリストです。1行に1つ。リストにない名前もその場で手入力できます。</div>
-    <label class="f">協力業者（会社名）</label><textarea id="sCos" style="min-height:110px"></textarea>
+    <h2>業者名・作業責任者のリスト</h2>
+    <div class="note">日報・KYの「業者名」「会社名」「作業責任者」「リーダー名」で選べるリストです。1行に1つ。リストにない名前もその場で手入力できます。</div>
+    <label class="f">業者名（会社名）</label><textarea id="sCos" style="min-height:110px"></textarea>
     <label class="f">作業責任者</label><textarea id="sLeads" style="min-height:80px"></textarea>
   </div>
   <div class="card" id="ipCard">
@@ -488,7 +488,7 @@ const INS_MORE = {
     "切断・穴あけ時は保護めがねと手袋を着用すること",
     "支柱の引抜きは周囲の人を離してから行うこと",
     "撤去後の開口部には仮設の防護柵やコーンで転落・逸脱防止の措置をすること",
-    "作業終了時は規制を解除する前に路面の清掃と忘れ物を確認すること"],
+    "作業終了時は、規制を解除する前に路面に資材・工具・コーン等が残っていないか確認すること"],
   "大型土のう製作":[
     "吊り具（フック・ベルト）は定格荷重を確認し、外れ止めを確実に掛けること",
     "袋の口を広げる作業員とオペレーターで合図を決めてから投入すること",
@@ -579,7 +579,7 @@ const INS_MORE = {
     "ボルトの締付けは規定どおり行い、締め忘れがないか確認すること",
     "規制の設置・撤去は車両の流れを確認し、通行車両に背を向けないこと",
     "復旧後の反射材（デリネーター）の取付けを確認すること",
-    "作業終了時は規制を解除する前に路面の清掃と忘れ物を確認すること"],
+    "作業終了時は、規制を解除する前に路面に資材・工具・コーン等が残っていないか確認すること"],
   "後片付け・清掃":[
     "仮置き場からの搬出は交通誘導員の指示に従うこと",
     "清掃で出たごみは分別し、現場に残さないこと",
@@ -662,7 +662,7 @@ const KW = [
   P:[["ビームを運ぶ際に手指を挟む","2人で合図をして運び、置く時は声を掛ける"],["規制外にはみ出して通行車両と接触する","規制内で作業し、車両に背を向けない"],["支柱の打込み時に手元を打つ","打込み中は支柱から手を離し、合図で打つ"],["埋設物を傷つける","事前に埋設物を確認し、位置を表示する"]],
   goal:["規制内作業 ヨシ！","反射ベスト着用 ヨシ！","2人作業 ヨシ！"]},
  {k:["規制","誘導","道路","国道","県道","市道","町道","路面","路上"],tg:["road"],mat:"規制材（標識・カラーコーン）",
-  ins:["交通誘導員を配置し、規制範囲の中で作業すること","規制材（標識・カラーコーン）は作業前に設置状況を確認すること","規制の設置・撤去は車両の流れを確認し、通行車両に背を向けないこと","作業員は反射ベストを着用すること","作業終了時は規制を解除する前に路面の清掃と忘れ物を確認すること"],
+  ins:["交通誘導員を配置し、規制範囲の中で作業すること","規制材（標識・カラーコーン）は作業前に設置状況を確認すること","規制の設置・撤去は車両の流れを確認し、通行車両に背を向けないこと","作業員は反射ベストを着用すること","作業終了時は、規制を解除する前に路面に資材・工具・コーン等が残っていないか確認すること"],
   P:[["規制外にはみ出して通行車両と接触する","規制内で作業し、車両に背を向けない"],["規制材の設置中に通行車両にはねられる","車両の流れを確認し、誘導員の合図で設置する"],["一般車両が規制内に進入する","標識・コーンを確実に並べ、誘導員が監視する"],["夜間・薄暮時に作業員が見えにくい","反射ベストを着用し、照明を確保する"]],
   goal:["規制内作業 ヨシ！","反射ベスト着用 ヨシ！","車両に背を向けない ヨシ！"]},
  {k:["舗装","アスファルト","切削","乳剤","オーバーレイ","パッチング"],tg:["heavy","road","heat"],mat:"アスファルト合材、乳剤",
@@ -792,24 +792,27 @@ const CARS_DEFAULT = [
 
 
 const WEATHER_ADD = {
-  "雨":{ins:"降雨により河川水位を監視し、増水の兆候があれば直ちに退避すること",hz:"雨で河床や重機のステップが滑り転倒する",ac:"昇降時は3点支持とし、足元を確認する"},
+  "雨":{ins:"降雨により河川水位を監視し、増水の兆候があれば直ちに退避すること",hz:"雨で足元や重機のステップが滑り転倒する",ac:"昇降時は3点支持とし、足元を確認する"},
   "雪":{ins:"路面凍結・積雪に注意し、工事車両はスリップに注意すること",hz:"凍結した路面で車両がスリップする",ac:"凍結箇所に融雪剤をまき、徐行する"},
   "曇":null,"晴":null
 };
 // 雨・雪の日の指示事項（日替わり）
-const WEATHER_INS = {
-  "雨":["降雨により河川水位を監視し、増水の兆候があれば直ちに退避すること","雨で足元・重機のステップが滑りやすいので、昇降は3点支持で行うこと",
-    "雨天時は視界が悪くなるので、重機・車両の周囲確認を確実に行うこと","電気機器・ケーブルの接続部は雨水がかからないよう養生すること",
-    "雨で法面・掘削面が緩みやすいので、崩れの兆候に注意すること","濡れた鉄板・敷板の上は滑りやすいので注意して歩くこと"],
-  "雪":["路面凍結・積雪に注意し、工事車両はスリップに注意すること","凍結した河床・法面・鉄板の上は滑りやすいので、足元を確認して歩くこと",
-    "重機は始業前に暖機運転を行い、ブレーキ・操作レバーの作動を確認すること","作業前に通路・足場の除雪と融雪剤の散布を行うこと",
-    "防寒具・手袋を着用し、手がかじかんだ状態で工具や吊り具を扱わないこと","積雪で埋もれた資材や段差につまずかないよう、通路を確認すること"]
+const WEATHER_INS = { // [文, その作業に必要な性質（| 区切り、空欄はどの作業にも）]
+  "雨":[["降雨により河川水位を監視し、増水の兆候があれば直ちに退避すること","river"],["雨で足元・重機のステップが滑りやすいので、昇降は3点支持で行うこと",""],
+    ["雨天時は視界が悪くなるので、重機・車両の周囲確認を確実に行うこと","heavy|haul"],["電気機器・ケーブルの接続部は雨水がかからないよう養生すること","elec"],
+    ["雨で法面・掘削面が緩みやすいので、崩れの兆候に注意すること","heavy"],["濡れた鉄板・敷板の上は滑りやすいので注意して歩くこと",""],
+    ["雨天時は通行車両から見えにくくなるので、反射ベストを着用し誘導灯を使用すること","road"],["雨具を着用し、体を冷やさないよう適宜休憩を取ること",""]],
+  "雪":[["路面凍結・積雪に注意し、工事車両はスリップに注意すること","haul|road|heavy"],["凍結した通路・法面・鉄板の上は滑りやすいので、足元を確認して歩くこと",""],
+    ["重機は始業前に暖機運転を行い、ブレーキ・操作レバーの作動を確認すること","heavy"],["作業前に通路・足場の除雪と融雪剤の散布を行うこと",""],
+    ["防寒具・手袋を着用し、手がかじかんだ状態で工具や吊り具を扱わないこと",""],["積雪で埋もれた資材や段差につまずかないよう、通路を確認すること",""],
+    ["凍結路面では通行車両がスリップしやすいので、誘導時は車両の動きに注意すること","road"]]
 };
 const WEATHERS = ["晴","曇","雨","雪","晴時々曇","曇時々晴","曇時々雨","曇のち雨","雨のち曇","晴のち雨","曇時々雪","雪のち曇"];
 // 天候の文字に雨・雪が入っていれば、その注意事項を使う
 function wKey(w){w=w||"";return /雪/.test(w)?"雪":/雨/.test(w)?"雨":""}
 function wAdd(w){return WEATHER_ADD[wKey(w)]||null}
-function wIns(w,ds){const a=WEATHER_INS[wKey(w)];return a?rot(a,dayNo(ds))[0]:""}
+// 天候の注意は、その作業に関係するものだけ使う（例：交通誘導に河川水位の注意は出さない）。班ごとにずらす
+function wIns(w,ds,tg,k){const a=(WEATHER_INS[wKey(w)]||[]).filter(([t,r])=>!r||r.split("|").some(x=>(tg||[]).includes(x))).map(x=>x[0]);return a.length?rot(a,dayNo(ds)+(k||0))[0]:""}
 
 const CHECKS = {
   L:[["一般状況",["整理整頓、清掃状況","保護具及び服装","作業員の適正配置状況",""]],
@@ -933,9 +936,9 @@ const JUKI_ITEMS = [["ラジエータ/ホース/キャップ","冷却水の量 �
 INSP.heavy.items = JUKI_ITEMS;
 
 // 協力業者・作業責任者のリスト（初期値。設定で編集）
-const COS_DEFAULT = ["筒賀建設㈱","㈲広島圧送","㈱中前","㈱テイケイ西日本 広島支社"].join("\n");
+const COS_DEFAULT = ["筒賀建設㈱","㈲広島圧送","㈱中前","㈱テイケイ"].join("\n");
 // 会社名の正式名 → 略称（以前の版で入れた正式名を直す）
-const CO_ABBR = {"有限会社広島圧送":"㈲広島圧送","株式会社中前":"㈱中前","株式会社テイケイ西日本 広島支社":"㈱テイケイ西日本 広島支社"};
+const CO_ABBR = {"有限会社広島圧送":"㈲広島圧送","株式会社中前":"㈱中前","株式会社テイケイ西日本 広島支社":"㈱テイケイ","㈱テイケイ西日本 広島支社":"㈱テイケイ"};
 const LEADS_DEFAULT = "佐々木";
 
 /* ===================== 保存 ===================== */
@@ -949,8 +952,9 @@ function norm(d){
   if(d.set.cos==null)d.set.cos=COS_DEFAULT;
   // 画面で工種を直していた場合も、追加した指示事項を足す
   if(!d.set.insMore1){d.set.insMore1=true;if(d.set.works)for(const k in INS_MORE){const w=d.set.works[k];if(w)INS_MORE[k].forEach(x=>{if(!w.ins.includes(x))w.ins.push(x)})}}
+  if(!d.set.txtFix1){d.set.txtFix1=true;if(d.set.works)for(const w of Object.values(d.set.works))w.ins=w.ins.map(x=>x==="作業終了時は規制を解除する前に路面の清掃と忘れ物を確認すること"?"作業終了時は、規制を解除する前に路面に資材・工具・コーン等が残っていないか確認すること":x)}
   if(!d.set.split1){d.set.split1=true;if(d.set.works)d.set.works=splitWorks(d.set.works)}
-  if(!d.set.cosAbbr1){d.set.cosAbbr1=true;const ab=v=>CO_ABBR[v]||v;d.set.cos=listOf(d.set.cos).map(ab).join("\n");
+  if(!d.set.cosAbbr2){d.set.cosAbbr2=true;const ab=v=>CO_ABBR[v]||v;d.set.cos=listOf(d.set.cos).map(ab).join("\n");
     for(const D of Object.values(d.days||{})){(D.crews||[]).forEach(c=>c.co=ab(c.co));if(D.ky)D.ky.co=ab(D.ky.co)}}
   if(!d.set.cosAdded1){d.set.cosAdded1=true;const have=listOf(d.set.cos);d.set.cos=have.concat(listOf(COS_DEFAULT).filter(x=>!have.includes(x))).join("\n")}if(d.set.leads==null)d.set.leads=LEADS_DEFAULT;
   if(!(d.set.cars||"").trim())d.set.cars=CARS_DEFAULT;
@@ -1094,7 +1098,7 @@ function hdMove(k){const [y,m]=HD_M.split("-").map(Number);const d=new Date(y,m-
 function renderCrews(){
   const D=day();
   $("crews").innerHTML=D.crews.map((c,i)=>`<div class="crew">
-    <div class="row"><div><label class="f">協力業者</label><input type="text" list="coList" data-c="${i}" data-f="co" value="${esc(c.co)}"></div>
+    <div class="row"><div><label class="f">業者名</label><input type="text" list="coList" data-c="${i}" data-f="co" value="${esc(c.co)}"></div>
     <div style="flex:.45"><label class="f">作業人数</label><input type="number" inputmode="numeric" data-c="${i}" data-f="n" value="${esc(c.n)}"></div>
     <div><label class="f">作業責任者</label><input type="text" list="leadList" data-c="${i}" data-f="lead" value="${esc(c.lead)}"></div></div>
     <label class="f">作業内容</label><input type="text" list="workList" data-c="${i}" data-f="work" value="${esc(c.work)}">
@@ -1148,7 +1152,7 @@ function autoFill(){
   save();renderAll();toast("日報とKYを作成しました");
 }
 // 安全衛生指示事項：1～2個。作業が1つ＝一番大事な1つ＋日替わり1つ、複数＝各作業の一番大事なもの2つ。雨・雪の日は2つ目を天候の注意にする
-function insFor(W,D){const ins=dayInsAll(W,CUR);const wi=wIns(D.weather,CUR);return (wi?ins.slice(0,1).concat(wi):ins).join("\n")}
+function insFor(W,D,k){const ins=dayInsAll(W,CUR);const wi=wIns(D.weather,CUR,uniq(W.flatMap(w=>w.tg||[])),k);return (wi?ins.slice(0,1).concat(wi):ins).join("\n")}
 // 選んだ作業から、指示事項・資材・連絡調整・巡視チェック・KYを作る（作業内容を変えたときも呼ぶ）
 function fillFromWorks(D){
   D.works=uniq(D.works);
@@ -1158,7 +1162,7 @@ function fillFromWorks(D){
   if(!c.work||c.work===c._auto)c.work=c._auto=D.works.join("、");
   if(!c.lead)c.lead=leads()[0]||(DB.set.agent||"").split(/\s/)[0];
   // 班ごとに、その班の作業から指示事項を作る（2班目以降は作業内容がリストにある班だけ）
-  D.crews.forEach((cr,i)=>{const own=workTokens(cr.work).map(tpl);const cw=own.length?own:(i===0?W:[]);if(cw.length)cr.ins=insFor(cw,D)});
+  D.crews.forEach((cr,i)=>{const own=workTokens(cr.work).map(tpl);const cw=own.length?own:(i===0?W:[]);if(cw.length)cr.ins=insFor(cw,D,i)});
   D.materials=uniq(W.map(w=>w.mat).join("、").split("、")).join("、");
   const co=[];if(D.works.length>1)co.push(COORD_MULTI);
   ["river","conc","lift","heavy","road","heat","elec"].forEach(t=>{if(tg.includes(t))co.push(COORD_TAG[t])});
@@ -1327,7 +1331,7 @@ function edSpec(k){
   const crew=i=>{while(D.crews.length<=i)D.crews.push({co:"",n:"",work:"",lead:"",ins:""});return D.crews[i]};
   if(p[0]==="c"){const i=+p[1],f=p[2],c=D.crews[i]||{};
     const base={get:()=>c[f]||"",set:v=>{crew(i)[f]=v;if(f==="work"){syncWorks(D);fillFromWorks(D)}}};
-    if(f==="co")return {...base,title:"協力業者",type:"pick",list:cos()};
+    if(f==="co")return {...base,title:"業者名",type:"pick",list:cos()};
     if(f==="lead")return {...base,title:"作業責任者",type:"pick",list:uniq(leads().concat(members().map(m=>m.name.split(/\s|　/)[0])))};
     if(f==="n")return {...base,title:"作業人数",type:"pick",list:[...Array(15)].map((_,j)=>String(j+1)),num:true};
     if(f==="work")return {...base,title:"作業内容（複数選べます）",type:"multi",list:order()};
@@ -1420,7 +1424,7 @@ function nippoHTML(ds){
     <div style="border-bottom:0.6pt solid #000;margin:2mm 0 2mm;font-size:8pt">工事名：${esc(S.project)}</div>
     <table>
       <tr><th colspan="5" class="ctr" style="letter-spacing:4pt;height:7mm">本日の作業に対する打合せ</th></tr>
-      <tr style="font-size:7.5pt"><th style="width:16mm">協力業者</th><th style="width:10mm">作業人数</th><th>作業内容</th><th style="width:16mm">作業責任者</th><th style="width:48mm">安全衛生指示事項</th></tr>
+      <tr style="font-size:7.5pt"><th style="width:21mm">業者名</th><th style="width:10mm">作業人数</th><th>作業内容</th><th style="width:16mm">作業責任者</th><th style="width:48mm">安全衛生指示事項</th></tr>
       ${crews.map((c,i)=>`<tr style="height:16mm;vertical-align:top"><td style="font-size:7.5pt"${ED("c:"+i+":co")}>${esc(c.co||"")}</td><td class="ctr"${ED("c:"+i+":n")}>${esc(c.n||"")}</td><td style="font-size:8pt"${ED("c:"+i+":work")}>${esc(c.work||"")}</td><td class="ctr" style="font-size:8pt"${ED("c:"+i+":lead")}>${esc(c.lead||"")}</td><td style="font-size:7.5pt"${ED("c:"+i+":ins")}>${nl(c.ins||"")}</td></tr>`).join("")}
       <tr style="height:10mm"><th style="font-size:7.5pt">使用資材</th><td colspan="4" style="font-size:8pt"${ED("materials")}>${esc(D.materials)}</td></tr>
       <tr><th colspan="5" class="ctr" style="letter-spacing:6pt;height:7mm">次回の作業予定</th></tr>

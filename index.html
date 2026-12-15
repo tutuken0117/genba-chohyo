@@ -71,7 +71,13 @@ table.mini td,table.mini th{border-bottom:1px solid var(--line);padding:5px 4px;
 /* ---------- 印刷 ---------- */
 #print{display:none}
 /* ---------- 画面上の様式（タップで入力） ---------- */
-.lvc{padding-left:6px;padding-right:6px}
+.lvc{padding-left:8px;padding-right:8px}
+details.more{margin:0 0 12px}
+details.more>summary{list-style:none;cursor:pointer;text-align:center;color:var(--acc);font-weight:600;font-size:14px;padding:10px;border:1px dashed var(--acc);border-radius:10px;margin:0 2px 10px;background:#fff}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::before{content:"▶ "}details.more[open]>summary::before{content:"▼ "}
+.lv td[data-ed],.lv th[data-ed],.lv span[data-ed]{position:relative}
+.lv select.ov{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;-webkit-appearance:none;appearance:none;border:none;cursor:pointer}
 .lv{overflow:auto;-webkit-overflow-scrolling:touch;background:#8a909b;border-radius:8px;padding:6px;margin-top:6px}
 .lv .sw{background:#fff;overflow:hidden;margin:0 auto}
 .lv .sheet{width:297mm;padding:6mm;box-sizing:border-box;background:#fff;color:#000;transform-origin:0 0}
@@ -139,20 +145,19 @@ table.mini td,table.mini th{border-bottom:1px solid var(--line);padding:5px 4px;
 <main>
 <!-- ================= 作業日報 ================= -->
 <section id="t-nippo">
-  <div class="card lvc"><h2>日報（様式）<span class="btns"><button class="btn s lvz" data-lvz="-1">－</button><button class="btn s lvz" data-lvz="1">＋</button></span></h2>
-    <div class="note">枠をタップすると、その欄を入力できます（業者・責任者・作業はリストから選べます）。</div>
+  <div class="card lvc">
+    <div class="btns"><button class="btn p" id="autoFill" style="flex:1;padding:12px">✨ 自動で作る（日報とKY）</button><button class="btn" id="copyPrev">前日をコピー</button></div>
+    <div class="note ng" id="planNote"></div>
+    <div class="spread" style="margin-top:8px"><span class="note">枠をタップして入力。作業内容を選んでから「自動で作る」</span><span class="btns" style="flex:none;flex-wrap:nowrap"><button class="btn s lvz" data-lvz="-1">－</button><button class="btn s lvz" data-lvz="1">＋</button></span></div>
     <div class="lv" id="lvNippo"></div></div>
+  <details class="more"><summary>入力欄で直す（細かい入力）</summary>
   <div class="card">
-    <h2>今日の準備 <span class="btns"><button class="btn s" id="copyPrev">前日をコピー</button></span></h2>
-    <div class="note" id="planNote"></div>
+    <h2>今日の準備</h2>
     <label class="f">天候</label>
     <div class="chips" id="weather"></div>
     <label class="f">今日の作業（タップで選ぶ。リストにない作業は、上の様式の「作業内容」に直接入力できます）</label>
     <div class="chips" id="works"></div>
-    <div class="btns" style="margin-top:10px">
-      <button class="btn p" id="autoFill">✨ 選んだ作業から日報とKYの文章を作る</button>
-    </div>
-    <div class="note" style="margin-top:6px">選んだ作業・天候から、安全衛生指示事項・使用資材・連絡調整・巡視チェック・KYの文章を入れます（次回の作業予定は手で入れてください）。入れた後に自由に直せます。</div>
+    <div class="note" style="margin-top:6px">「✨自動で作る」は、選んだ作業・天候から、安全衛生指示事項・使用資材・連絡調整・巡視チェック・KYの文章を入れます（次回の作業予定は手で入れてください）。</div>
   </div>
 
   <div class="card">
@@ -176,15 +181,18 @@ table.mini td,table.mini th{border-bottom:1px solid var(--line);padding:5px 4px;
     <label class="f">指示・是正事項</label><textarea id="correct"></textarea>
     <label class="f">備考</label><textarea id="remarks"></textarea>
   </div>
+  </details>
 </section>
 
 <!-- ================= KY ================= -->
 <section id="t-ky" class="hidden">
-  <div class="card lvc"><h2>KY（様式）<span class="btns"><button class="btn s lvz" data-lvz="-1">－</button><button class="btn s lvz" data-lvz="1">＋</button></span></h2>
-    <div class="note">枠をタップすると、その欄を入力できます。</div>
+  <div class="card lvc">
+    <div class="btns"><button class="btn p" id="kyAuto" style="flex:1;padding:12px">✨ 日報から作る</button></div>
+    <div class="spread" style="margin-top:8px"><span class="note">枠をタップして入力</span><span class="btns" style="flex:none;flex-wrap:nowrap"><button class="btn s lvz" data-lvz="-1">－</button><button class="btn s lvz" data-lvz="1">＋</button></span></div>
     <div class="lv" id="lvKy"></div></div>
+  <details class="more"><summary>入力欄で直す（細かい入力）</summary>
   <div class="card">
-    <h2>KYミーティング <button class="btn s" id="kyAuto">✨ 日報から作る</button></h2>
+    <h2>KYミーティング</h2>
     <label class="f">作業内容</label><input type="text" id="kyWork">
     <label class="f">危険のポイント（3つ）</label>
     <div id="kyHz"></div>
@@ -199,6 +207,7 @@ table.mini td,table.mini th{border-bottom:1px solid var(--line);padding:5px 4px;
     <label class="f">参加者（タップで選択。名簿は設定で登録）</label>
     <div class="chips" id="kyMembers"></div>
   </div>
+  </details>
 </section>
 
 <!-- ================= 日常点検 ================= -->
@@ -612,7 +621,7 @@ const JUKI_ITEMS = [["ラジエータ/ホース/キャップ","冷却水の量 �
 INSP.heavy.items = JUKI_ITEMS;
 
 // 協力業者・作業責任者のリスト（初期値。設定で編集）
-const COS_DEFAULT = "筒賀建設㈱";
+const COS_DEFAULT = ["筒賀建設㈱","有限会社広島圧送","株式会社中前","株式会社テイケイ西日本 広島支社"].join("\n");
 const LEADS_DEFAULT = "佐々木";
 
 /* ===================== 保存 ===================== */
@@ -623,7 +632,8 @@ function norm(d){
   delete d.entrants;delete d.set.eduItems;delete d.set.hospital;
   // 工程表とAI（APIキー）は使わなくなったので消す
   delete d.set.plan;delete d.set.key;
-  if(d.set.cos==null)d.set.cos=COS_DEFAULT;if(d.set.leads==null)d.set.leads=LEADS_DEFAULT;
+  if(d.set.cos==null)d.set.cos=COS_DEFAULT;
+  if(!d.set.cosAdded1){d.set.cosAdded1=true;const have=listOf(d.set.cos);d.set.cos=have.concat(listOf(COS_DEFAULT).filter(x=>!have.includes(x))).join("\n")}if(d.set.leads==null)d.set.leads=LEADS_DEFAULT;
   if(!(d.set.cars||"").trim())d.set.cars=CARS_DEFAULT;
   // 以前の「重機」一覧（1行1台）を点検対象の一覧に移す
   if(!d.set.insp){d.set.insp=(d.set.machines||"").split("\n").map(x=>x.trim()).filter(Boolean).map(n=>({kind:/発電機/.test(n)?"gen":"heavy",name:n}));d.set.insp.push({kind:"sling",name:"玉掛け用具"})}
@@ -815,7 +825,7 @@ function uniq(a){return [...new Set(a.filter(Boolean))]}
 function autoFill(){
   const D=day();
   D.works=D.works.filter(k=>worksDB()[k]); // 削除した工種は外す
-  if(!D.works.length){toast("今日の作業を選んでください");return}
+  if(!D.works.length){toast("様式の「作業内容」をタップして作業を選んでください");return}
   const W=D.works.map(k=>worksDB()[k]).filter(Boolean);const wa=WEATHER_ADD[D.weather];const tg=tagsOf(D.works);
   // 班（1班目に集約）
   const c=D.crews[0];
@@ -965,8 +975,15 @@ function renderLive(){
     LIVE=true;let h;try{h=f(CUR)}finally{LIVE=false}
     const top=el.scrollTop,left=el.scrollLeft;
     el.innerHTML='<div class="sw"><div class="sheet">'+h+'</div></div>';
-    lvScale(el);el.scrollTop=top;el.scrollLeft=left;
+    lvSelects(el);lvScale(el);el.scrollTop=top;el.scrollLeft=left;
   }
+}
+// プルダウン（選ぶ欄）は、枠の上に透明な select を重ねる → タップでiPhoneの選択画面がそのまま出る
+function lvSelects(el){
+  el.querySelectorAll("[data-ed]").forEach(c=>{const k=c.dataset.ed;if(/^(ck|h):|^weather$/.test(k))return;const sp=edSpec(k);if(!sp||(sp.type!=="pick"&&sp.type!=="multi"))return;
+    const v=sp.get(),multi=sp.type==="multi",cur=multi?workTokens(v):[v];const list=uniq(sp.list.concat(cur.filter(Boolean)));
+    c.insertAdjacentHTML("beforeend",`<select class="ov" ${multi?"multiple":""} data-ov="${esc(k)}">${multi?"":`<option value="" ${v?"":"selected"}>（空欄）</option>`}${list.map(x=>`<option ${cur.includes(x)?"selected":""}>${esc(x)}</option>`).join("")}<option value="__in">✏ リストにないものを入力…</option></select>`);
+  });
 }
 function lvScale(el){
   const sh=el.querySelector(".sheet");if(!sh||!el.clientWidth)return;
@@ -976,7 +993,7 @@ function lvScale(el){
 addEventListener("resize",()=>{["lvNippo","lvKy"].forEach(id=>lvScale($(id)))});
 // 作業内容（「、」区切り）のうち工種リストにあるもの
 function workTokens(v){return (v||"").split(/[、,，]/).map(x=>x.trim()).filter(Boolean)}
-function syncWorks(D){const known=uniq(D.crews.flatMap(c=>workTokens(c.work)).filter(x=>worksDB()[x]));if(known.length)D.works=known}
+function syncWorks(D){const known=uniq(D.crews.flatMap(c=>workTokens(c.work)).filter(x=>worksDB()[x]));D.works=known}
 function crewW(D,i){const t=workTokens((D.crews[i]||{}).work).filter(x=>worksDB()[x]);return (t.length?t:D.works).map(k=>worksDB()[k]).filter(Boolean)}
 function edSpec(k){
   const D=day(),K=D.ky,p=k.split(":");const W=D.works.map(x=>worksDB()[x]).filter(Boolean);const wa=WEATHER_ADD[D.weather];
@@ -1034,6 +1051,7 @@ function edOpen(k){
 }
 function edClose(){$("ed").classList.remove("on");EDS=null}
 document.addEventListener("click",e=>{
+  if(e.target.matches&&e.target.matches("select.ov"))return;
   const c=e.target.closest(".lv [data-ed]");
   if(c){c.classList.add("hit");setTimeout(()=>c.classList.remove("hit"),300);edOpen(c.dataset.ed);return}
   if(e.target===$("ed")){edClose();return}
@@ -1046,6 +1064,11 @@ document.addEventListener("click",e=>{
   if(b.id==="edX"){edClose();return}
 },true);
 document.addEventListener("change",e=>{if(e.target.id==="edSel"&&e.target.value)$("edIn").value=e.target.value});
+document.addEventListener("change",e=>{const t=e.target;if(!t.dataset||t.dataset.ov===undefined)return;const sp=edSpec(t.dataset.ov);if(!sp)return;
+  let vals=[...t.selectedOptions].map(o=>o.value);
+  if(vals.includes("__in")){vals=vals.filter(x=>x!=="__in");const add=prompt(sp.title.replace(/（.*）/,"")+"を入力してください",sp.type==="multi"?"":sp.get());if(add===null){renderLive();return}if(add.trim())vals=sp.type==="multi"?vals.concat(add.trim()):[add.trim()]}
+  sp.set(sp.type==="multi"?uniq(vals).join("、"):(vals[0]||""));save();renderAll();
+});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-lvz]");if(!b)return;const el=b.closest(".card").querySelector(".lv");LVZ[el.id]=Math.max(1,Math.min(4,LVZ[el.id]*(+b.dataset.lvz>0?1.4:1/1.4)));lvScale(el)});
 
 /* ===================== 印刷 ===================== */
@@ -1056,6 +1079,7 @@ function stamp(name){
   return `<div class="stamp">${ch.map(c=>`<span style="font-size:${f[0]}mm;transform:scaleX(${f[1]})">${esc(c)}</span>`).join("")}</div>`;
 }
 function sbox(label,name){return `<div class="stampbox"><div>${label}</div><div>${stamp(name)}</div></div>`}
+const CIRC={8:"⑧",9:"⑨",10:"⑩",11:"⑪",12:"⑫",13:"⑬",14:"⑭",15:"⑮",16:"⑯",17:"⑰"};
 function nl(s){return esc(s).replace(/\n/g,"<br>")}
 function nippoHTML(ds){
   const D=DB.days[ds]||blankDayFor(ds),S=DB.set;
@@ -1082,7 +1106,7 @@ function nippoHTML(ds){
     <div style="display:flex;justify-content:space-between;align-items:flex-start"><div class="big" style="padding-top:4mm;padding-left:12mm">安全巡視日報</div><div>${sbox("現場代理人",S.agent)}${sbox("主任技術者",S.chief)}${sbox("安全巡視員",S.patrol)}</div></div>
     <div style="text-align:right;margin:1mm 0 2mm;font-size:9pt">${wareki(ds)}　<span${ED("weather")}>天候：${esc(D.weather)}</span></div>
     <table>
-      <tr><th class="ctr" style="letter-spacing:3pt;height:7mm">安全巡視点検記録</th><th style="width:12mm;font-size:7.5pt">巡視時間</th>${hours.map(h=>`<th class="ctr" style="width:5.5mm;font-size:7pt"${ED("h:"+h)}>${h}<br>${D.hours.includes(h)?"○":""}</th>`).join("")}</tr>
+      <tr><th class="ctr" style="letter-spacing:3pt;height:7mm">安全巡視点検記録</th><th style="width:12mm;font-size:7.5pt">巡視時間</th>${hours.map(h=>`<th class="ctr" style="width:5.5mm;font-size:${D.hours.includes(h)?"9.5pt":"7pt"}"${ED("h:"+h)}>${D.hours.includes(h)?CIRC[h]:h}</th>`).join("")}</tr>
     </table>
     <table style="margin-top:-0.6pt"><tr>
       <td style="padding:0;border:none;width:50%;vertical-align:top"><table style="table-layout:fixed"><colgroup><col style="width:6mm"><col><col style="width:9mm"><col style="width:20mm"></colgroup><tr style="font-size:7.5pt"><th colspan="2" class="ctr">項目</th><th class="ctr">良・否</th><th class="ctr">処置</th></tr>${ckRows("L")}</table></td>

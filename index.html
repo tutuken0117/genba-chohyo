@@ -984,7 +984,7 @@ function renderLive(){
 }
 // プルダウン（選ぶ欄）は、枠の上に透明な select を重ねる → タップでiPhoneの選択画面がそのまま出る
 function lvSelects(el){
-  el.querySelectorAll("[data-ed]").forEach(c=>{const k=c.dataset.ed;if(/^(ck|h):|^weather$/.test(k))return;const sp=edSpec(k);if(!sp||(sp.type!=="pick"&&sp.type!=="multi"))return;
+  el.querySelectorAll("[data-ed]").forEach(c=>{const k=c.dataset.ed;if(/^(ck|h):|^weather$/.test(k))return;const sp=edSpec(k);if(!sp||sp.type!=="pick")return; // 複数選択（作業内容・参加者）はパソコンで一覧が見えなくなるため、下から出る選択パネルにする
     const v=sp.get(),multi=sp.type==="multi",cur=multi?workTokens(v):[v];const list=uniq(sp.list.concat(cur.filter(Boolean)));
     c.insertAdjacentHTML("beforeend",`<select class="ov" ${multi?"multiple":""} data-ov="${esc(k)}">${multi?"":`<option value="" ${v?"":"selected"}>（空欄）</option>`}${list.map(x=>`<option ${cur.includes(x)?"selected":""}>${esc(x)}</option>`).join("")}<option value="__in">✏ リストにないものを入力…</option></select>`);
   });

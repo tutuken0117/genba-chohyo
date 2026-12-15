@@ -828,39 +828,42 @@ function renderLoads(){
 function uniq(a){return [...new Set(a.filter(Boolean))]}
 function autoFill(){
   const D=day();
+  if(!fillFromWorks(D)){toast("様式の「作業内容」をタップして作業を選んでください");return}
+  save();renderAll();toast("日報とKYを作成しました");
+}
+// 安全衛生指示事項：1～2個。作業が1つ＝一番大事な1つ＋日替わり1つ、複数＝各作業の一番大事なもの2つ。雨・雪の日は2つ目を天候の注意にする
+function insFor(W,D){const ins=dayInsAll(W,CUR);const wa=WEATHER_ADD[D.weather];return (wa?ins.slice(0,1).concat(wa.ins):ins).join("\n")}
+// 選んだ作業から、指示事項・資材・連絡調整・巡視チェック・KYを作る（作業内容を変えたときも呼ぶ）
+function fillFromWorks(D){
   D.works=D.works.filter(k=>worksDB()[k]); // 削除した工種は外す
-  if(!D.works.length){toast("様式の「作業内容」をタップして作業を選んでください");return}
-  const W=D.works.map(k=>worksDB()[k]).filter(Boolean);const wa=WEATHER_ADD[D.weather];const tg=tagsOf(D.works);
-  // 班（1班目に集約）
+  if(!D.works.length)return false;
+  const W=D.works.map(k=>worksDB()[k]).filter(Boolean);const tg=tagsOf(D.works);
   const c=D.crews[0];
   if(!c.work||c.work===c._auto)c.work=c._auto=D.works.join("、");
   if(!c.lead)c.lead=leads()[0]||(DB.set.agent||"").split(/\s/)[0];
-  // 安全衛生指示事項：作業が複数なら各作業から順に1つずつ（計3つ）＋天候
-  const ins=dayInsAll(W,CUR);if(wa)ins.push(wa.ins);
-  c.ins=ins.join("\n");
+  // 班ごとに、その班の作業から指示事項を作る（2班目以降は作業内容がリストにある班だけ）
+  D.crews.forEach((cr,i)=>{const own=workTokens(cr.work).filter(x=>worksDB()[x]).map(x=>worksDB()[x]);const cw=own.length?own:(i===0?W:[]);if(cw.length)cr.ins=insFor(cw,D)});
   D.materials=uniq(W.map(w=>w.mat).join("、").split("、")).join("、");
-  // 作業間の連絡調整：作業の性質から
   const co=[];if(D.works.length>1)co.push(COORD_MULTI);
   ["river","conc","lift","heavy","road","heat","elec"].forEach(t=>{if(tg.includes(t))co.push(COORD_TAG[t])});
   D.coord=(co.length?co.slice(0,4):[COORD_NONE]).join("\n");
-  // 巡視：その日の作業に関係する項目だけ○、関係ない分類は備考に「該当作業なし」
   if(!D.hours.length)D.hours=[10,15];
   setNaRemark(D,applyChecks(D));
-  // KY
   kyFromDay();
-  save();renderAll();toast("日報とKYを作成しました");
+  return true;
 }
 // 複数作業から順番に1つずつ拾う（重複は除く）
 // 毎日同じ文面にならないよう、日付で定型文の順番をずらす（同じ日なら何度作っても同じ結果）
 function dayNo(s){return Math.round(parse(s).getTime()/864e5)}
 function rot(a,k){const n=a.length;if(!n)return a;k=((k%n)+n)%n;return a.slice(k).concat(a.slice(0,k))}
 // 指示事項：1つ目（その作業で一番大事なこと）は毎日入れ、残りを日替わりにする
-//   作業が1つ：大事な1つ＋日替わり2つ。複数：作業の順番も日替わりにし、大事なもの2つ＋日替わり1つ
+//   作業が1つ：大事な1つ＋日替わり1つ。複数：各作業の大事なもの2つ（作業の順番は日替わり）
 function dayInsAll(W,s){
-  const dn=dayNo(s),Wr=rot(W,dn),out=[],key=W.length>1?2:1;
-  Wr.forEach(w=>{const v=w.ins[0];if(v&&out.length<key&&!out.some(o=>similar(o,v)))out.push(v)});
-  const rest=pickRR(Wr,w=>rot(w.ins.slice(1),dn).filter(v=>!out.some(o=>similar(o,v))),3-out.length);
-  return out.concat(rest);
+  const dn=dayNo(s),Wr=rot(W,dn),out=[];
+  if(W.length>1){Wr.forEach(w=>{const v=w.ins[0];if(v&&out.length<2&&!out.some(o=>similar(o,v)))out.push(v)});return out}
+  const w=W[0];if(!w)return out;if(w.ins[0])out.push(w.ins[0]);
+  const r=rot(w.ins.slice(1),dn).find(v=>!out.some(o=>similar(o,v)));if(r)out.push(r);
+  return out;
 }
 // KY：危険のポイントと対策の組を日替わりで3つずつ
 function dayPairs(w,s){return rot(w.hz.map((h,i)=>[h,w.ac[i]||""]).filter(p=>p[0]),dayNo(s)*3)}
@@ -868,9 +871,9 @@ function dayGoal(w,s){const g=[].concat(w.goal||[]);return g.length?g[dayNo(s)%g
 // 書き出し5文字が同じもの（例：「吊り荷の下に～」）は同じ趣旨とみなして重ねない
 function similar(a,b){return a===b||a.slice(0,5)===b.slice(0,5)}
 function pickRR(W,f,n){const out=[];const m=Math.max(0,...W.map(w=>f(w).length));for(let r=0;r<m&&out.length<n;r++)W.forEach(w=>{const v=f(w)[r];if(v&&out.length<n&&!out.some(o=>similar(o,v)))out.push(v)});return out}
-function kyFromDay(){
-  const D=day(),K=D.ky;const W=D.works.map(k=>worksDB()[k]).filter(Boolean);const wa=WEATHER_ADD[D.weather];
-  K.work=D.crews.map(c=>c.work).filter(Boolean).join("、")||D.works.join("、");
+function kyFromDay(ws){
+  const D=day(),K=D.ky;const W=(ws||D.works).map(k=>worksDB()[k]).filter(Boolean);const wa=WEATHER_ADD[D.weather];
+  if(!ws)K.work=D.crews.map(c=>c.work).filter(Boolean).join("、")||D.works.join("、");
   // 危険のポイントと対策は同じ番号どうしが対応しているので、組のまま拾う
   const P=W.map(w=>dayPairs(w,CUR));const pairs=[];const m=Math.max(0,...P.map(x=>x.length));
   for(let r=0;r<m&&pairs.length<3;r++)P.forEach(x=>{const q=x[r];if(q&&pairs.length<3&&!pairs.some(p=>similar(p[0],q[0])))pairs.push(q)});
@@ -902,7 +905,7 @@ document.addEventListener("click",e=>{
   if(b.dataset.wkdel!==undefined){if(!confirm("工種「"+WK_OPEN+"」を削除します。よろしいですか？"))return;const k=WK_OPEN;delete worksEdit()[k];
     WK_OPEN=null;save();renderAll();toast("削除しました");return}
   if(b.dataset.w){D.weather=b.dataset.w;save();renderAll();return}
-  if(b.dataset.k){const k=b.dataset.k;D.works=D.works.includes(k)?D.works.filter(x=>x!==k):[...D.works,k];save();renderAll();return}
+  if(b.dataset.k){const k=b.dataset.k;D.works=D.works.includes(k)?D.works.filter(x=>x!==k):[...D.works,k];const c=D.crews[0];if(c.work===c._auto)c.work="";fillFromWorks(D);save();renderAll();return}
   if(b.dataset.h){const h=+b.dataset.h;D.hours=D.hours.includes(h)?D.hours.filter(x=>x!==h):[...D.hours,h].sort((a,c)=>a-c);save();renderAll();return}
   if(b.dataset.ck){const k=b.dataset.ck,v=D.checks[k]||"";D.checks[k]=v===""?"○":v==="○"?"×":"";save();renderChecks();return}
   if(b.dataset.m){const m=b.dataset.m,K=D.ky;K.members=K.members.includes(m)?K.members.filter(x=>x!==m):[...K.members,m];K.num=K.members.length||K.num;save();renderAll();return}
@@ -1003,7 +1006,7 @@ function edSpec(k){
   const D=day(),K=D.ky,p=k.split(":");const W=D.works.map(x=>worksDB()[x]).filter(Boolean);const wa=WEATHER_ADD[D.weather];
   const crew=i=>{while(D.crews.length<=i)D.crews.push({co:"",n:"",work:"",lead:"",ins:""});return D.crews[i]};
   if(p[0]==="c"){const i=+p[1],f=p[2],c=D.crews[i]||{};
-    const base={get:()=>c[f]||"",set:v=>{crew(i)[f]=v;if(f==="work")syncWorks(D)}};
+    const base={get:()=>c[f]||"",set:v=>{crew(i)[f]=v;if(f==="work"){syncWorks(D);fillFromWorks(D)}}};
     if(f==="co")return {...base,title:"協力業者",type:"pick",list:cos()};
     if(f==="lead")return {...base,title:"作業責任者",type:"pick",list:uniq(leads().concat(members().map(m=>m.name.split(/\s|　/)[0])))};
     if(f==="n")return {...base,title:"作業人数",type:"pick",list:[...Array(15)].map((_,j)=>String(j+1)),num:true};
@@ -1017,7 +1020,7 @@ function edSpec(k){
   if(k==="tc")return {title:"指示・是正事項",type:"area",get:()=>[D.treat,D.correct].filter(Boolean).join("\n"),set:v=>{D.treat="";D.correct=v},sg:[]};
   if(k==="remarks")return A("備考","remarks",[]);
   const KA=(title,get,set,sg,extra)=>({title,type:"area",one:true,get,set,sg,...extra});
-  if(k==="k:work")return {title:"作業内容（複数選べます）",type:"multi",list:order(),get:()=>K.work,set:v=>K.work=v};
+  if(k==="k:work")return {title:"作業内容（複数選べます）",type:"multi",list:order(),get:()=>K.work,set:v=>{K.work=v;const t=workTokens(v).filter(x=>worksDB()[x]);if(t.length)kyFromDay(t)}};
   if(p[0]==="k"&&p[1]==="hz"){const i=+p[2];const pairs=W.flatMap(w=>w.hz.map((h,j)=>[h,w.ac[j]||""])).filter(x=>x[0]);if(wa)pairs.push([wa.hz,wa.ac]);
     return KA("危険のポイント "+(i+1),()=>K.hz[i]||"",v=>{K.hz[i]=v;const q=pairs.find(x=>x[0]===v);if(q&&!K.ac[i])K.ac[i]=q[1]},pairs.map(x=>x[0]),{hint:"候補を選ぶと、対策（私たちはこうする）が空欄なら対応するものが入ります"})}
   if(p[0]==="k"&&p[1]==="ac"){const i=+p[2];return KA("私たちはこうする "+(i+1),()=>K.ac[i]||"",v=>K.ac[i]=v,uniq(W.flatMap(w=>w.ac).concat(wa?[wa.ac]:[])))}

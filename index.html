@@ -473,6 +473,122 @@ const WORKS = {
       "ロープで荷を固定し、出発前に確認する","河岸の端に近づかず、足元を確認して作業する","刃物は刃先を覆い、手袋をして扱う","前後に声を掛け、周りを確認して運ぶ"],
     goal:["整理整頓 ヨシ！","荷崩れ防止 ヨシ！","忘れ物ゼロ ヨシ！"], tg:["haul"]}
 };
+// 安全衛生指示事項の追加分（日替わりの幅を広げる）
+const INS_MORE = {
+  "準備工・測量":[
+    "河川内に入るときは2人以上で行い、単独で作業しないこと",
+    "測量機器を持って移動するときは足元が見えるように持つこと",
+    "高速道路橋の下では落下物に注意し、保護帽を確実に着用すること",
+    "草刈り機・チェーンソーを使う場合は保護具を着用し、周囲に人がいないことを確認すること",
+    "杭打ちのハンマーは周囲を確認し、手元に注意して打つこと",
+    "冬期は防寒具を着用し、体を冷やさないよう適宜休憩を取ること"],
+  "ガードレール撤去":[
+    "規制の設置・撤去は車両の流れを確認し、通行車両に背を向けないこと",
+    "作業員は反射ベストを着用し、規制外に出ないこと",
+    "切断・穴あけ時は保護めがねと手袋を着用すること",
+    "支柱の引抜きは周囲の人を離してから行うこと",
+    "撤去後の開口部には仮設の防護柵やコーンで転落・逸脱防止の措置をすること",
+    "作業終了時は規制を解除する前に路面の清掃と忘れ物を確認すること"],
+  "大型土のう製作":[
+    "吊り具（フック・ベルト）は定格荷重を確認し、外れ止めを確実に掛けること",
+    "袋の口を広げる作業員とオペレーターで合図を決めてから投入すること",
+    "重機のクレーン機能は定格荷重を超えないよう荷重表で確認すること",
+    "土のうの吊り上げは地切り後に一旦止め、安定を確認してから旋回すること",
+    "作業場所の足元を整理し、つまずきやすい物を置かないこと",
+    "合図者は1人に決め、オペレーターから見える位置で合図すること"],
+  "土砂・土のう運搬":[
+    "荷台に人を乗せないこと",
+    "積込み時はダンプの運転手は運転席から降り、重機の旋回範囲外で待つこと",
+    "ダンプの後進時は誘導員の合図に従い、死角に人がいないか確認すること",
+    "仮置き場では場内の通行ルートを守り、徐行すること",
+    "荷台を上げたまま走行しないこと",
+    "国道に泥を持ち出さないよう、出口でタイヤの泥を落とすこと"],
+  "水替とい設置":[
+    "管の接合部に手を挟まないよう、合図をしてから寄せること",
+    "吊り荷を河川上で旋回させるときは、下流側に人を立ち入らせないこと",
+    "河川内に入る前に退避場所と退避の合図を全員で確認すること",
+    "胴長・ウェーダーは穴あきがないか点検してから使用すること",
+    "設置したといの上を通路として使わないこと",
+    "固定材・アンカーの取付け状況を確認し、流水で動かないようにすること"],
+  "大型土のう設置":[
+    "吊り荷の誘導は介錯ロープを使い、土のうに直接手を添えないこと",
+    "河川内では救命胴衣を着用すること",
+    "流れの速い箇所では命綱を使用し、単独で作業しないこと",
+    "据付け時の玉掛け外しは土のうが安定してから行うこと",
+    "重機の作業半径内に立ち入る場合はオペレーターに合図して停止させること",
+    "上流の水位変化に注意し、増水の兆候があれば直ちに作業を中止すること"],
+  "路体盛土・敷砂利":[
+    "締固め機械（ローラー等）の周囲に近づかないこと",
+    "敷均し中は重機と作業員の作業範囲を分けること",
+    "ダンプの誘導は1人で行い、合図を統一すること",
+    "盛土の法肩付近では重機を路肩側に寄せ過ぎないこと",
+    "凍結した盛土面では重機の滑りに注意し、徐行すること",
+    "工事用道路の出入口には一般の人が立ち入らないよう表示すること"],
+  "仮締切・遮水シート":[
+    "流れの速い箇所では命綱を使用し、単独で作業しないこと",
+    "仮締切の上を通路にしないこと",
+    "締切内の漏水・湧水の状況を確認しながら作業すること",
+    "重機は河川内の足場が締まっていることを確認してから進入させること",
+    "シートの敷設は風の強い時を避け、端部を確実に固定すること",
+    "上流の天候・ダム放流の情報に注意し、増水時の連絡体制を確認すること"],
+  "濁水処理・ポンプ排水":[
+    "ポンプの吊り上げ・据付けは電源を切ってから行うこと",
+    "発電機の周囲に燃えやすい物を置かず、消火器を備えること",
+    "給油はエンジンを止め、冷えてから行うこと",
+    "ポンプの吸込み口・沈砂池に近づくときは足元に注意し、転落しないようにすること",
+    "排水ホースの継手と固定を確認し、外れて暴れないようにすること",
+    "油の流出に備え、吸着マットを準備しておくこと"],
+  "丁張・床掘":[
+    "掘削深さが1.5mを超える場合は法勾配を確保するか土留めを行うこと",
+    "丁張の杭・貫板には、つまずき防止の目印を付けること",
+    "掛矢・ハンマーの使用時は周囲に人がいないことを確認すること",
+    "床掘内で作業する場合は、重機を停止させてから入ること",
+    "地下埋設物の有無を確認し、不明な場合は手掘りで確認すること",
+    "掘削機械のバケットの下に入らないこと"],
+  "型枠組立・脱型":[
+    "脱型時は型枠の落下に注意し、下に人を立ち入らせないこと",
+    "型枠材の吊り上げは玉掛け有資格者が行うこと",
+    "高さ2m以上の作業では安全帯を使用すること",
+    "はく離剤の使用時は手袋を着用し、皮膚に付かないようにすること",
+    "撤去した型枠材は釘を処理してから整理して置くこと",
+    "電動工具の電源コードは通路を横断させず、損傷がないか確認すること"],
+  "コンクリート打設":[
+    "ポンプ車のアウトリガーは敷板の上に確実に張り出すこと",
+    "配管の閉塞時は圧力を抜いてから配管を外すこと",
+    "打設計画（打設順序・打上り高さ）を全員で確認してから作業を始めること",
+    "打設箇所の足場・通路は滑りやすいので足元に注意すること",
+    "生コンの洗い水を河川に流さないこと",
+    "ポンプ車の操作者と筒先の作業員で合図を決めておくこと"],
+  "養生":[
+    "シートの上や型枠の上に乗って作業しないこと",
+    "ヒーター周辺に燃えやすい物を置かないこと",
+    "養生囲いの中に入るときは換気を確認してから入ること",
+    "温度計の確認は決められた時刻に行い、記録すること",
+    "夜間・休日の養生状況の点検は2人で行うこと",
+    "電源ケーブルの接続部は雨水がかからないよう養生すること"],
+  "仮設撤去":[
+    "撤去前に上流の水位・天候を確認し、作業の可否を判断すること",
+    "河川内では救命胴衣を着用すること",
+    "土のう袋の切断は刃物の向きに注意し、手袋を着用すること",
+    "重機の作業範囲に立ち入らないこと",
+    "国道への出入りは交通誘導員の指示に従うこと",
+    "撤去後の河床に資材や袋の破片を残さないこと"],
+  "ガードレール復旧":[
+    "作業員は反射ベストを着用し、規制外に出ないこと",
+    "支柱の打込み中は機械の周囲に近づかないこと",
+    "ボルトの締付けは規定どおり行い、締め忘れがないか確認すること",
+    "規制の設置・撤去は車両の流れを確認し、通行車両に背を向けないこと",
+    "復旧後の反射材（デリネーター）の取付けを確認すること",
+    "作業終了時は規制を解除する前に路面の清掃と忘れ物を確認すること"],
+  "後片付け・清掃":[
+    "仮置き場からの搬出は交通誘導員の指示に従うこと",
+    "清掃で出たごみは分別し、現場に残さないこと",
+    "重い資材は2人で持つか、機械を使って積み込むこと",
+    "トラックの荷台から降りるときは飛び降りず、昇降設備を使うこと",
+    "国道を走行する際は積荷の落下がないか出発前に確認すること",
+    "河川内の清掃は水位を確認してから行うこと"]
+};
+for(const k in INS_MORE)if(WORKS[k])INS_MORE[k].forEach(x=>{if(!WORKS[k].ins.includes(x))WORKS[k].ins.push(x)});
 // 工種（作業の種類）と定型文：初期値は WORKS、設定で画面から編集すると DB.set.works に保存
 function worksDB(){return DB.set.works||WORKS}
 function order(){return Object.keys(worksDB())}
@@ -498,6 +614,20 @@ const WEATHER_ADD = {
   "雪":{ins:"路面凍結・積雪に注意し、工事車両はスリップに注意すること",hz:"凍結した路面で車両がスリップする",ac:"凍結箇所に融雪剤をまき、徐行する"},
   "曇":null,"晴":null
 };
+// 雨・雪の日の指示事項（日替わり）
+const WEATHER_INS = {
+  "雨":["降雨により河川水位を監視し、増水の兆候があれば直ちに退避すること","雨で足元・重機のステップが滑りやすいので、昇降は3点支持で行うこと",
+    "雨天時は視界が悪くなるので、重機・車両の周囲確認を確実に行うこと","電気機器・ケーブルの接続部は雨水がかからないよう養生すること",
+    "雨で法面・掘削面が緩みやすいので、崩れの兆候に注意すること","濡れた鉄板・敷板の上は滑りやすいので注意して歩くこと"],
+  "雪":["路面凍結・積雪に注意し、工事車両はスリップに注意すること","凍結した河床・法面・鉄板の上は滑りやすいので、足元を確認して歩くこと",
+    "重機は始業前に暖機運転を行い、ブレーキ・操作レバーの作動を確認すること","作業前に通路・足場の除雪と融雪剤の散布を行うこと",
+    "防寒具・手袋を着用し、手がかじかんだ状態で工具や吊り具を扱わないこと","積雪で埋もれた資材や段差につまずかないよう、通路を確認すること"]
+};
+const WEATHERS = ["晴","曇","雨","雪","晴時々曇","曇時々晴","曇時々雨","曇のち雨","雨のち曇","晴のち雨","曇時々雪","雪のち曇"];
+// 天候の文字に雨・雪が入っていれば、その注意事項を使う
+function wKey(w){w=w||"";return /雪/.test(w)?"雪":/雨/.test(w)?"雨":""}
+function wAdd(w){return WEATHER_ADD[wKey(w)]||null}
+function wIns(w,ds){const a=WEATHER_INS[wKey(w)];return a?rot(a,dayNo(ds))[0]:""}
 
 const CHECKS = {
   L:[["一般状況",["整理整頓、清掃状況","保護具及び服装","作業員の適正配置状況",""]],
@@ -635,6 +765,8 @@ function norm(d){
   // 工程表とAI（APIキー）は使わなくなったので消す
   delete d.set.plan;delete d.set.key;
   if(d.set.cos==null)d.set.cos=COS_DEFAULT;
+  // 画面で工種を直していた場合も、追加した指示事項を足す
+  if(!d.set.insMore1){d.set.insMore1=true;if(d.set.works)for(const k in INS_MORE){const w=d.set.works[k];if(w)INS_MORE[k].forEach(x=>{if(!w.ins.includes(x))w.ins.push(x)})}}
   if(!d.set.cosAbbr1){d.set.cosAbbr1=true;const ab=v=>CO_ABBR[v]||v;d.set.cos=listOf(d.set.cos).map(ab).join("\n");
     for(const D of Object.values(d.days||{})){(D.crews||[]).forEach(c=>c.co=ab(c.co));if(D.ky)D.ky.co=ab(D.ky.co)}}
   if(!d.set.cosAdded1){d.set.cosAdded1=true;const have=listOf(d.set.cos);d.set.cos=have.concat(listOf(COS_DEFAULT).filter(x=>!have.includes(x))).join("\n")}if(d.set.leads==null)d.set.leads=LEADS_DEFAULT;
@@ -832,7 +964,7 @@ function autoFill(){
   save();renderAll();toast("日報とKYを作成しました");
 }
 // 安全衛生指示事項：1～2個。作業が1つ＝一番大事な1つ＋日替わり1つ、複数＝各作業の一番大事なもの2つ。雨・雪の日は2つ目を天候の注意にする
-function insFor(W,D){const ins=dayInsAll(W,CUR);const wa=WEATHER_ADD[D.weather];return (wa?ins.slice(0,1).concat(wa.ins):ins).join("\n")}
+function insFor(W,D){const ins=dayInsAll(W,CUR);const wi=wIns(D.weather,CUR);return (wi?ins.slice(0,1).concat(wi):ins).join("\n")}
 // 選んだ作業から、指示事項・資材・連絡調整・巡視チェック・KYを作る（作業内容を変えたときも呼ぶ）
 function fillFromWorks(D){
   D.works=D.works.filter(k=>worksDB()[k]); // 削除した工種は外す
@@ -857,12 +989,13 @@ function fillFromWorks(D){
 function dayNo(s){return Math.round(parse(s).getTime()/864e5)}
 function rot(a,k){const n=a.length;if(!n)return a;k=((k%n)+n)%n;return a.slice(k).concat(a.slice(0,k))}
 // 指示事項：1つ目（その作業で一番大事なこと）は毎日入れ、残りを日替わりにする
-//   作業が1つ：大事な1つ＋日替わり1つ。複数：各作業の大事なもの2つ（作業の順番は日替わり）
+//   作業が1つ：その作業の文から日替わりで2つ。複数：作業ごとに日替わりで1つずつ（計2つ）
 function dayInsAll(W,s){
-  const dn=dayNo(s),Wr=rot(W,dn),out=[];
-  if(W.length>1){Wr.forEach(w=>{const v=w.ins[0];if(v&&out.length<2&&!out.some(o=>similar(o,v)))out.push(v)});return out}
-  const w=W[0];if(!w)return out;if(w.ins[0])out.push(w.ins[0]);
-  const r=rot(w.ins.slice(1),dn).find(v=>!out.some(o=>similar(o,v)));if(r)out.push(r);
+  const dn=dayNo(s),out=[];
+  // 作業が1つ：その作業の文から2つ（毎日2つずつずらすので、前日と同じ作業でも文が変わる）
+  if(W.length===1){rot(W[0].ins,dn*2).forEach(v=>{if(v&&out.length<2&&!out.some(o=>similar(o,v)))out.push(v)});return out}
+  // 複数：作業の順番も日替わりにし、2つの作業から1つずつ
+  rot(W,dn).forEach(w=>{const v=rot(w.ins,dn).find(x=>x&&!out.some(o=>similar(o,x)));if(v&&out.length<2)out.push(v)});
   return out;
 }
 // KY：危険のポイントと対策の組を日替わりで3つずつ
@@ -872,7 +1005,7 @@ function dayGoal(w,s){const g=[].concat(w.goal||[]);return g.length?g[dayNo(s)%g
 function similar(a,b){return a===b||a.slice(0,5)===b.slice(0,5)}
 function pickRR(W,f,n){const out=[];const m=Math.max(0,...W.map(w=>f(w).length));for(let r=0;r<m&&out.length<n;r++)W.forEach(w=>{const v=f(w)[r];if(v&&out.length<n&&!out.some(o=>similar(o,v)))out.push(v)});return out}
 function kyFromDay(ws){
-  const D=day(),K=D.ky;const W=(ws||D.works).map(k=>worksDB()[k]).filter(Boolean);const wa=WEATHER_ADD[D.weather];
+  const D=day(),K=D.ky;const W=(ws||D.works).map(k=>worksDB()[k]).filter(Boolean);const wa=wAdd(D.weather);
   if(!ws)K.work=D.crews.map(c=>c.work).filter(Boolean).join("、")||D.works.join("、");
   // 危険のポイントと対策は同じ番号どうしが対応しているので、組のまま拾う
   const P=W.map(w=>dayPairs(w,CUR));const pairs=[];const m=Math.max(0,...P.map(x=>x.length));
@@ -904,7 +1037,7 @@ document.addEventListener("click",e=>{
   if(b.dataset.wkpdel!==undefined){const w=worksEdit()[WK_OPEN],i=+b.dataset.wkpdel;w.hz.splice(i,1);w.ac.splice(i,1);save();renderWk();return}
   if(b.dataset.wkdel!==undefined){if(!confirm("工種「"+WK_OPEN+"」を削除します。よろしいですか？"))return;const k=WK_OPEN;delete worksEdit()[k];
     WK_OPEN=null;save();renderAll();toast("削除しました");return}
-  if(b.dataset.w){D.weather=b.dataset.w;save();renderAll();return}
+  if(b.dataset.w){D.weather=b.dataset.w;if(D.works.length)fillFromWorks(D);save();renderAll();return}
   if(b.dataset.k){const k=b.dataset.k;D.works=D.works.includes(k)?D.works.filter(x=>x!==k):[...D.works,k];const c=D.crews[0];if(c.work===c._auto)c.work="";fillFromWorks(D);save();renderAll();return}
   if(b.dataset.h){const h=+b.dataset.h;D.hours=D.hours.includes(h)?D.hours.filter(x=>x!==h):[...D.hours,h].sort((a,c)=>a-c);save();renderAll();return}
   if(b.dataset.ck){const k=b.dataset.ck,v=D.checks[k]||"";D.checks[k]=v===""?"○":v==="○"?"×":"";save();renderChecks();return}
@@ -987,7 +1120,7 @@ function renderLive(){
 }
 // プルダウン（選ぶ欄）は、枠の上に透明な select を重ねる → タップでiPhoneの選択画面がそのまま出る
 function lvSelects(el){
-  el.querySelectorAll("[data-ed]").forEach(c=>{const k=c.dataset.ed;if(/^(ck|h):|^weather$/.test(k))return;const sp=edSpec(k);if(!sp||sp.type!=="pick")return; // 複数選択（作業内容・参加者）はパソコンで一覧が見えなくなるため、下から出る選択パネルにする
+  el.querySelectorAll("[data-ed]").forEach(c=>{const k=c.dataset.ed;if(/^(ck|h):/.test(k))return;const sp=edSpec(k);if(!sp||sp.type!=="pick")return; // 複数選択（作業内容・参加者）はパソコンで一覧が見えなくなるため、下から出る選択パネルにする
     const v=sp.get(),multi=sp.type==="multi",cur=multi?workTokens(v):[v];const list=uniq(sp.list.concat(cur.filter(Boolean)));
     c.insertAdjacentHTML("beforeend",`<select class="ov" ${multi?"multiple":""} data-ov="${esc(k)}">${multi?"":`<option value="" ${v?"":"selected"}>（空欄）</option>`}${list.map(x=>`<option ${cur.includes(x)?"selected":""}>${esc(x)}</option>`).join("")}<option value="__in">✏ リストにないものを入力…</option></select>`);
   });
@@ -1003,7 +1136,7 @@ function workTokens(v){return (v||"").split(/[、,，]/).map(x=>x.trim()).filter
 function syncWorks(D){const known=uniq(D.crews.flatMap(c=>workTokens(c.work)).filter(x=>worksDB()[x]));D.works=known}
 function crewW(D,i){const t=workTokens((D.crews[i]||{}).work).filter(x=>worksDB()[x]);return (t.length?t:D.works).map(k=>worksDB()[k]).filter(Boolean)}
 function edSpec(k){
-  const D=day(),K=D.ky,p=k.split(":");const W=D.works.map(x=>worksDB()[x]).filter(Boolean);const wa=WEATHER_ADD[D.weather];
+  const D=day(),K=D.ky,p=k.split(":");const W=D.works.map(x=>worksDB()[x]).filter(Boolean);const wa=wAdd(D.weather);
   const crew=i=>{while(D.crews.length<=i)D.crews.push({co:"",n:"",work:"",lead:"",ins:""});return D.crews[i]};
   if(p[0]==="c"){const i=+p[1],f=p[2],c=D.crews[i]||{};
     const base={get:()=>c[f]||"",set:v=>{crew(i)[f]=v;if(f==="work"){syncWorks(D);fillFromWorks(D)}}};
@@ -1013,6 +1146,7 @@ function edSpec(k){
     if(f==="work")return {...base,title:"作業内容（複数選べます）",type:"multi",list:order()};
     if(f==="ins")return {...base,title:"安全衛生指示事項",type:"area",sg:uniq(crewW(D,i).flatMap(w=>w.ins).concat(wa?[wa.ins]:[]))};
   }
+  if(k==="weather")return {title:"天候",type:"pick",list:WEATHERS,get:()=>D.weather||"",set:v=>{D.weather=v;if(D.works.length)fillFromWorks(D)}};
   const A=(title,key,sg,one)=>({title,type:"area",one,get:()=>D[key]||"",set:v=>D[key]=v,sg});
   if(k==="materials")return A("使用資材","materials",uniq(W.flatMap(w=>(w.mat||"").split("、"))),false);
   if(k==="next"){const nd=nextWorkDay(CUR);return {...A("次回の作業予定","next",[]),sgx:[{t:mdw(nd)+"（次の作業日）",f:v=>mdw(nd)+"　"+v.replace(/^\d+月\d+日（.）　?/,"")}].concat(order().map(w=>({t:w,f:v=>v?(/[）　]$/.test(v)?v+w:v+"、"+w):w})))}}
@@ -1037,7 +1171,6 @@ function edOpen(k){
   // その場で切り替えるもの（○×・巡視時間・天候）
   if(k.startsWith("ck:")){const c=k.slice(3),v=D.checks[c]||"";D.checks[c]=v===""?"○":v==="○"?"×":"";save();renderChecks();renderLive();return}
   if(k.startsWith("h:")){const h=+k.slice(2);D.hours=D.hours.includes(h)?D.hours.filter(x=>x!==h):[...D.hours,h].sort((a,c)=>a-c);save();renderAll();return}
-  if(k==="weather"){const ws=["晴","曇","雨","雪"];D.weather=ws[(ws.indexOf(D.weather)+1)%4];save();renderAll();toast("天候："+D.weather);return}
   const sp=edSpec(k);if(!sp)return;EDS=sp;const v=sp.get();
   $("edT").textContent=sp.title;let h="";
   if(sp.type==="pick"){

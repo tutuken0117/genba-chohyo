@@ -1205,9 +1205,19 @@ function renderLoads(){
 function uniq(a){return [...new Set(a.filter(Boolean))]}
 function autoFill(){
   const D=day();
+  if(!D.crews.some(c=>workTokens(c.work).length)&&!D.works.length){toast("様式の「作業内容」をタップして作業を選んでください");return}
+  kyAsk(D);
   if(!fillFromWorks(D)){toast("様式の「作業内容」をタップして作業を選んでください");return}
-  save();renderAll();toast("日報とKYを作成しました");
+  save();renderAll();toast("日報とKYを作成しました"+kyCountMsg(D));
 }
+// 業者ごとに作業内容が違う（分けると2枚以上になる）ときは、KYを分けるか聞く
+function kyAsk(D){
+  const keep=D.kySplit;D.kySplit=true;const G=kyGroups(D);D.kySplit=keep;
+  if(G.length<2)return;
+  const list=G.map((g,n)=>(n+1)+"枚目："+uniq(g.idx.map(i=>D.crews[i].co).filter(Boolean)).join("、")+"（"+(g.works||[]).join("、")+"）").join("\n");
+  D.kySplit=DB.set.kySplit=confirm("業者ごとに作業内容が違います。\n\n"+list+"\n\nKYを業者ごとに"+G.length+"枚に分けて作りますか？\n\nOK：分けて作る\nキャンセル：まとめて1枚");
+}
+function kyCountMsg(D){const n=kyGroups(D).length;return n>1?"（KY "+n+"枚）":""}
 // 安全衛生指示事項：1～2個。作業が1つ＝一番大事な1つ＋日替わり1つ、複数＝各作業の一番大事なもの2つ。雨・雪の日は2つ目を天候の注意にする
 function insFor(W,D,k){const ins=dayInsAll(W,CUR);const wi=wIns(D.weather,CUR,uniq(W.flatMap(w=>w.tg||[])),k);return (wi?ins.slice(0,1).concat(wi):ins).join("\n")}
 // 選んだ作業から、指示事項・資材・連絡調整・巡視チェック・KYを作る（作業内容を変えたときも呼ぶ）
@@ -1345,7 +1355,7 @@ document.addEventListener("click",e=>{
     case "addCrew":D.crews.push({co:"",n:"",work:"",lead:"",ins:""});save();renderCrews();break;
     case "allOk":{const na=applyChecks(D);setNaRemark(D,na);save();renderAll();toast("今日の作業に関係する項目を○にしました");break}
     case "clrCk":D.checks={};save();renderChecks();break;
-    case "kyAuto":kyFromDay();save();renderAll();toast("日報からKYを作成しました（"+kyGroups(D).length+"枚）");break;
+    case "kyAuto":kyAsk(D);kyFromDay();save();renderAll();toast("日報からKYを作成しました（"+kyGroups(D).length+"枚）");break;
     case "ldAdd":{const kg=+$("ldKg").value,car=$("ldCar").value;if(!car||!kg){toast("車番と積載量を入れてください");return}D.loads.push({item:$("ldItem").value,car,kg,mode:"計量"});$("ldKg").value="";save();renderLoads();const j=judge(car,kg);toast(j?(j.ok?"OK：記録しました":"NG：積載超過です"):"記録しました");break}
     case "pNippo":printDocs(["nippo"]);break;
     case "pKy":printDocs(["ky"]);break;

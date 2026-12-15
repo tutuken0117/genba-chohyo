@@ -72,6 +72,10 @@ table.mini td,table.mini th{border-bottom:1px solid var(--line);padding:5px 4px;
 #print{display:none}
 /* ---------- 画面上の様式（タップで入力） ---------- */
 .lvc{padding-left:8px;padding-right:8px}
+.seg{display:flex;margin-top:8px;border:1px solid var(--line,#ccc);border-radius:10px;overflow:hidden}
+.seg button{flex:1;padding:10px 4px;border:0;background:#fff;color:#333;font-size:14px}
+.seg button.on{background:#1f6f3f;color:#fff;font-weight:bold}
+.kylab{font-size:11pt;font-weight:bold;color:#1f6f3f;padding:2mm 0 1mm}
 details.more{margin:0 0 12px}
 details.more>summary{list-style:none;cursor:pointer;text-align:center;color:var(--acc);font-weight:600;font-size:14px;padding:10px;border:1px dashed var(--acc);border-radius:10px;margin:0 2px 10px;background:#fff}
 details.more>summary::-webkit-details-marker{display:none}
@@ -188,6 +192,8 @@ details.more>summary::before{content:"▶ "}details.more[open]>summary::before{c
 <section id="t-ky" class="hidden">
   <div class="card lvc">
     <div class="btns"><button class="btn p" id="kyAuto" style="flex:1;padding:12px">✨ 日報から作る</button></div>
+    <div class="seg" id="kyMode"><button data-kym="0">まとめて1枚</button><button data-kym="1">業者ごとに分ける</button></div>
+    <div class="note" id="kyModeNote"></div>
     <div class="spread" style="margin-top:8px"><span class="note">枠をタップして入力</span><span class="btns" style="flex:none;flex-wrap:nowrap"><button class="btn s lvz" data-lvz="-1">－</button><button class="btn s lvz" data-lvz="1">＋</button></span></div>
     <div class="lv" id="lvKy"></div></div>
   <details class="more"><summary>入力欄で直す（細かい入力）</summary>
@@ -1091,6 +1097,9 @@ function renderAll(){
   // 設定
   $("sProject").value=S.project;$("sInst").value=S.inst;$("sAgent").value=S.agent;$("sChief").value=S.chief;$("sPatrol").value=S.patrol;$("sStamp").checked=!!S.stamp;
   $("sMembers").value=S.members;$("sCars").value=S.cars;$("sItems").value=S.items;$("sCos").value=S.cos||"";$("sLeads").value=S.leads||"";
+  {const sp=kySplitOn(D),n=kyGroups(D).length,ncos=uniq(D.crews.map(c=>c.co).filter(Boolean)).length;
+   document.querySelectorAll("[data-kym]").forEach(x=>x.classList.toggle("on",(x.dataset.kym==="1")===sp));
+   $("kyModeNote").textContent=sp?(n>1?"作業内容ごとに"+n+"枚作ります（作業内容が空欄の業者は1枚目と同じ作業とみなします）":(D.crews.slice(1).some(c=>c.work)?"どの業者も作業内容が同じため、1枚です":"業者が1社、または2社目以降に作業内容がないため、1枚です")):(ncos>1?"全業者を1枚にまとめ、会社名に並べて書きます":"")}
   renderWk();renderIp();renderHd();renderLive();
 }
 /* ---------- 工種と定型文 ---------- */
@@ -1240,9 +1249,39 @@ function dayGoal(w,s){const g=[].concat(w.goal||[]);return g.length?g[dayNo(s)%g
 // 書き出し5文字が同じもの（例：「吊り荷の下に～」）は同じ趣旨とみなして重ねない
 function similar(a,b){return a===b||a.slice(0,5)===b.slice(0,5)}
 function pickRR(W,f,n){const out=[];const m=Math.max(0,...W.map(w=>f(w).length));for(let r=0;r<m&&out.length<n;r++)W.forEach(w=>{const v=f(w)[r];if(v&&out.length<n&&!out.some(o=>similar(o,v)))out.push(v)});return out}
-function kyFromDay(ws){
-  const D=day(),K=D.ky;const W=(ws||D.works).map(tpl);const wa=wAdd(D.weather);
-  if(!ws)K.work=D.crews.map(c=>c.work).filter(Boolean).join("、")||D.works.join("、");
+/* ---- KYの枚数：まとめて1枚／業者ごとに分ける ----
+   分ける時：作業内容が同じ業者は1枚にまとめる。作業内容が空欄の業者は1社目と同じ作業とみなす。
+   業者が1社だけ、または2社目以降に作業内容がなければ1枚になる。 */
+function kySplitOn(D){return D.kySplit!==undefined?!!D.kySplit:!!DB.set.kySplit}
+function kyGroups(D){
+  const cs=D.crews.map((c,i)=>({c,i})).filter(x=>x.i===0||x.c.co||x.c.work||x.c.n);
+  if(!kySplitOn(D))return [{key:0,idx:cs.map(x=>x.i),works:null}];
+  const g=[];const keyOf=c=>workTokens(c.work).join("、");
+  cs.forEach(x=>{const k=keyOf(x.c);if(!k)return;let G=g.find(y=>y.k===k);if(!G)g.push(G={k,key:x.i,idx:[],works:workTokens(x.c.work)});G.idx.push(x.i)});
+  if(!g.length)return [{key:0,idx:cs.map(x=>x.i),works:null}];
+  cs.forEach(x=>{if(!keyOf(x.c))g[0].idx.unshift(x.i)});           // 作業内容が空欄の業者は1枚目と同じ作業
+  g.forEach(G=>G.idx.sort((a,b)=>a-b));g.sort((a,b)=>a.idx[0]-b.idx[0]);
+  g[0].key=0;g.slice(1).forEach(G=>G.key=G.idx[0]);
+  return g;
+}
+function blankKy(){return {work:"",hz:["","",""],ac:["","",""],goal:"",co:"",leader:"",num:"",members:[]}}
+function kyOf(D,key){if(!key)return D.ky;D.kyx=D.kyx||{};return D.kyx[key]=D.kyx[key]||blankKy()}
+function kyKeyOf(p0){return +(p0.slice(1)||0)}
+// 会社名・作業員数・リーダーを日報の業者欄から入れる（文章は作り直さない）
+function kyMeta(D){
+  for(const G of kyGroups(D)){const K=kyOf(D,G.key),cr=G.idx.map(i=>D.crews[i]);
+    const co=uniq(cr.map(c=>c.co).filter(Boolean)).join("、");if(co)K.co=co;
+    const n=cr.reduce((s,c)=>s+(+c.n||0),0);if(n)K.num=n;
+    if(!K.leader||K._autoLead===K.leader){const l=(cr.find(c=>c.lead)||{}).lead;if(l)K.leader=K._autoLead=l}}
+}
+function kyFromDay(ws,key){
+  const D=day();
+  if(ws){kySheet(D,key||0,ws,false);kyMeta(D);return}
+  kyGroups(D).forEach(G=>kySheet(D,G.key,G.works,true));kyMeta(D);
+}
+function kySheet(D,key,ws,setWork){
+  const K=kyOf(D,key);const W=(ws||D.works).map(tpl);const wa=wAdd(D.weather);
+  if(setWork)K.work=ws?ws.join("、"):(D.crews.map(c=>c.work).filter(Boolean).join("、")||D.works.join("、"));
   // 危険のポイントと対策は同じ番号どうしが対応しているので、組のまま拾う
   const P=W.map(w=>dayPairs(w,CUR));const pairs=[];const m=Math.max(0,...P.map(x=>x.length));
   for(let r=0;r<m&&pairs.length<3;r++)P.forEach(x=>{const q=x[r];if(q&&pairs.length<3&&!pairs.some(p=>similar(p[0],q[0])))pairs.push(q)});
@@ -1250,8 +1289,6 @@ function kyFromDay(ws){
   if(wa){hz[2]=wa.hz;ac[2]=wa.ac}
   while(hz.length<3)hz.push("");while(ac.length<3)ac.push("");
   K.hz=hz;K.ac=ac;K.goal=W.length?dayGoal({goal:mix(W.map(w=>[].concat(w.goal||[])))},CUR):"";
-  const n=D.crews.reduce((s,c)=>s+(+c.n||0),0);K.num=n||K.num;
-  K.leader=K.leader||D.crews[0].lead;
 }
 function copyPrev(){
   const keys=Object.keys(DB.days).filter(k=>k<CUR).sort();if(!keys.length){toast("前の日のデータがありません");return}
@@ -1279,6 +1316,7 @@ document.addEventListener("click",e=>{
   if(b.dataset.k){const k=b.dataset.k;D.works=D.works.includes(k)?D.works.filter(x=>x!==k):[...D.works,k];const c=D.crews[0];if(c.work===c._auto)c.work="";fillFromWorks(D);save();renderAll();return}
   if(b.dataset.h){const h=+b.dataset.h;D.hours=D.hours.includes(h)?D.hours.filter(x=>x!==h):[...D.hours,h].sort((a,c)=>a-c);save();renderAll();return}
   if(b.dataset.ck){const k=b.dataset.ck,v=D.checks[k]||"";D.checks[k]=v===""?"○":v==="○"?"×":"";save();renderChecks();return}
+  if(b.dataset.kym!==undefined){D.kySplit=DB.set.kySplit=b.dataset.kym==="1";kyFromDay();save();renderAll();const n=kyGroups(D).length;toast(D.kySplit?(n>1?"業者ごとに"+n+"枚に分けました":"作業内容が同じなので1枚です"):"1枚にまとめました");return}
   if(b.dataset.m){const m=b.dataset.m,K=D.ky;K.members=K.members.includes(m)?K.members.filter(x=>x!==m):[...K.members,m];K.num=K.members.length||K.num;save();renderAll();return}
   if(b.dataset.del){D.crews.splice(+b.dataset.del,1);save();renderCrews();return}
   if(b.dataset.jall){const e=insps()[+b.dataset.jall],m=e.name;D.juki[m]={};inspItems(e).forEach((_,i)=>D.juki[m][i]="✓");setBy(D,m);save();renderJuki();toast(m+"：良好で記録");return}
@@ -1307,7 +1345,7 @@ document.addEventListener("click",e=>{
     case "addCrew":D.crews.push({co:"",n:"",work:"",lead:"",ins:""});save();renderCrews();break;
     case "allOk":{const na=applyChecks(D);setNaRemark(D,na);save();renderAll();toast("今日の作業に関係する項目を○にしました");break}
     case "clrCk":D.checks={};save();renderChecks();break;
-    case "kyAuto":kyFromDay();save();renderAll();toast("日報からKYを作成しました");break;
+    case "kyAuto":kyFromDay();save();renderAll();toast("日報からKYを作成しました（"+kyGroups(D).length+"枚）");break;
     case "ldAdd":{const kg=+$("ldKg").value,car=$("ldCar").value;if(!car||!kg){toast("車番と積載量を入れてください");return}D.loads.push({item:$("ldItem").value,car,kg,mode:"計量"});$("ldKg").value="";save();renderLoads();const j=judge(car,kg);toast(j?(j.ok?"OK：記録しました":"NG：積載超過です"):"記録しました");break}
     case "pNippo":printDocs(["nippo"]);break;
     case "pKy":printDocs(["ky"]);break;
@@ -1375,10 +1413,13 @@ function workTokens(v){return (v||"").split(/[、,，]/).map(x=>x.trim()).filter
 function syncWorks(D){const all=uniq(D.crews.flatMap(c=>workTokens(c.work)));addExtras(all);D.works=all}
 function crewW(D,i){const t=workTokens((D.crews[i]||{}).work);return (t.length?t:D.works).map(tpl)}
 function edSpec(k){
-  const D=day(),K=D.ky,p=k.split(":");const W=D.works.map(tpl);const wa=wAdd(D.weather);
+  const D=day(),p=k.split(":");let W=D.works.map(tpl);const wa=wAdd(D.weather);
+  const kk=/^k\d*$/.test(p[0])?kyKeyOf(p[0]):0,K=kyOf(D,kk);
+  if(kk||kySplitOn(D)){const t=workTokens(K.work);if(/^k\d*$/.test(p[0])&&t.length)W=t.map(tpl)}
+  if(/^k\d+$/.test(p[0]))p[0]="k";k=p.join(":");
   const crew=i=>{while(D.crews.length<=i)D.crews.push({co:"",n:"",work:"",lead:"",ins:""});return D.crews[i]};
   if(p[0]==="c"){const i=+p[1],f=p[2],c=D.crews[i]||{};
-    const base={get:()=>c[f]||"",set:v=>{crew(i)[f]=v;if(f==="work"){syncWorks(D);fillFromWorks(D)}}};
+    const base={get:()=>c[f]||"",set:v=>{crew(i)[f]=v;if(f==="work"){syncWorks(D);fillFromWorks(D)}else kyMeta(D)}};
     if(f==="co")return {...base,title:"業者名",type:"pick",list:cos()};
     if(f==="lead")return {...base,title:"作業責任者",type:"pick",list:uniq(leads().concat(members().map(m=>m.name.split(/\s|　/)[0])))};
     if(f==="n")return {...base,title:"作業人数",type:"pick",list:[...Array(15)].map((_,j)=>String(j+1)),num:true};
@@ -1393,7 +1434,7 @@ function edSpec(k){
   if(k==="tc")return {title:"指示・是正事項",type:"area",get:()=>[D.treat,D.correct].filter(Boolean).join("\n"),set:v=>{D.treat="";D.correct=v},sg:[]};
   if(k==="remarks")return A("備考","remarks",[]);
   const KA=(title,get,set,sg,extra)=>({title,type:"area",one:true,get,set,sg,...extra});
-  if(k==="k:work")return {title:"作業内容（複数選べます）",type:"multi",list:order(),get:()=>K.work,set:v=>{K.work=v;const t=workTokens(v);addExtras(t);if(t.length)kyFromDay(t)}};
+  if(k==="k:work")return {title:"作業内容（複数選べます）",type:"multi",list:order(),get:()=>K.work,set:v=>{K.work=v;const t=workTokens(v);addExtras(t);if(t.length)kyFromDay(t,kk)}};
   if(p[0]==="k"&&p[1]==="hz"){const i=+p[2];const pairs=W.flatMap(w=>w.hz.map((h,j)=>[h,w.ac[j]||""])).filter(x=>x[0]);if(wa)pairs.push([wa.hz,wa.ac]);
     return KA("危険のポイント "+(i+1),()=>K.hz[i]||"",v=>{K.hz[i]=v;const q=pairs.find(x=>x[0]===v);if(q&&!K.ac[i])K.ac[i]=q[1]},pairs.map(x=>x[0]),{hint:"候補を選ぶと、対策（私たちはこうする）が空欄なら対応するものが入ります"})}
   if(p[0]==="k"&&p[1]==="ac"){const i=+p[2];return KA("私たちはこうする "+(i+1),()=>K.ac[i]||"",v=>K.ac[i]=v,uniq(W.flatMap(w=>w.ac).concat(wa?[wa.ac]:[])))}
@@ -1501,8 +1542,12 @@ function nippoHTML(ds){
 }
 function blankDayFor(ds){const keep=CUR;CUR=ds;const b=blankDay();CUR=keep;return b}
 function kyHTML(ds){
-  const D=DB.days[ds]||blankDayFor(ds),K=D.ky,S=DB.set;const d=parse(ds);
-  const row=(txt,k)=>`<td colspan="7" style="height:16mm;font-size:12pt;padding-left:3mm"${ED(k)}>${esc(txt||"")}</td>`;
+  const D=DB.days[ds]||blankDayFor(ds);const G=kyGroups(D);
+  return G.map((g,n)=>(LIVE&&G.length>1?`<div class="kylab">${n+1}枚目（全${G.length}枚）：${esc(kyOf(D,g.key).co||"")}</div>`:"")+kySheetHTML(ds,D,g.key)).join("");
+}
+function kySheetHTML(ds,D,key){
+  const K=kyOf(D,key),S=DB.set;const d=parse(ds);const P=key?"k"+key:"k";const ED2=k=>ED(k.replace(/^k:/,P+":"));
+  const row=(txt,k)=>`<td colspan="7" style="height:16mm;font-size:12pt;padding-left:3mm"${ED2(k)}>${esc(txt||"")}</td>`;
   return `<div class="pg" style="font-family:'Hiragino Sans','Yu Gothic','Meiryo',sans-serif">
   <div style="display:flex;justify-content:space-between;font-size:9pt"><div>工事名：${esc(S.project)}</div><div>令和　${d.getFullYear()-2018}　年　${d.getMonth()+1}　月　${d.getDate()}　日</div></div>
   <div style="display:flex;align-items:center;margin:2mm 0"><div style="flex:1;text-align:center;font-size:22pt;font-weight:bold">KYミーティング</div><table style="width:30mm"><tr><td class="ctr" style="font-size:8pt">確認</td><td style="width:16mm;height:14mm" class="ctr">${stamp(S.agent)}</td></tr></table></div>
@@ -1512,9 +1557,9 @@ function kyHTML(ds){
    <tr><th rowspan="3" class="ctr">私たちはこうする</th>${row(K.ac[0],"k:ac:0")}</tr><tr>${row(K.ac[1],"k:ac:1")}</tr><tr>${row(K.ac[2],"k:ac:2")}</tr>
   </table>
   <table style="font-size:11pt;margin-top:-0.6pt">
-   <tr style="height:14mm"><th class="ctr" style="width:58mm">本日の安全目標</th><td style="font-size:14pt;padding-left:3mm" colspan="5"${ED("k:goal")}>${esc((K.goal||"").replace(/\s*ヨシ[!！]\s*$/,""))}<span style="float:right;padding-right:4mm">ヨシ！</span></td></tr>
-   <tr style="height:12mm"><th class="ctr" style="width:30mm">会社名</th><td class="ctr" style="width:50mm"${ED("k:co")}>${esc(K.co)}</td><th class="ctr" style="width:30mm">リーダー名</th><td class="ctr"${ED("k:leader")}>${esc(K.leader)}</td><th class="ctr" style="width:24mm">作業員</th><td class="ctr" style="width:28mm"${ED("k:num")}>${esc(K.num)}　名</td></tr>
-   <tr style="height:14mm"><th class="ctr">参加者</th><td colspan="5" style="padding-left:3mm"${ED("k:members")}>${esc(K.members.join("、"))}</td></tr>
+   <tr style="height:14mm"><th class="ctr" style="width:58mm">本日の安全目標</th><td style="font-size:14pt;padding-left:3mm" colspan="5"${ED2("k:goal")}>${esc((K.goal||"").replace(/\s*ヨシ[!！]\s*$/,""))}<span style="float:right;padding-right:4mm">ヨシ！</span></td></tr>
+   <tr style="height:12mm"><th class="ctr" style="width:30mm">会社名</th><td class="ctr" style="width:50mm;${(K.co||"").length>18?"font-size:7.5pt":(K.co||"").length>12?"font-size:9pt":""}"${ED2("k:co")}>${esc(K.co)}</td><th class="ctr" style="width:30mm">リーダー名</th><td class="ctr"${ED2("k:leader")}>${esc(K.leader)}</td><th class="ctr" style="width:24mm">作業員</th><td class="ctr" style="width:28mm"${ED2("k:num")}>${esc(K.num)}　名</td></tr>
+   <tr style="height:14mm"><th class="ctr">参加者</th><td colspan="5" style="padding-left:3mm"${ED2("k:members")}>${esc(K.members.join("、"))}</td></tr>
   </table></div>`;
 }
 function inspHTML(e){

@@ -589,9 +589,191 @@ const INS_MORE = {
     "河川内の清掃は水位を確認してから行うこと"]
 };
 for(const k in INS_MORE)if(WORKS[k])INS_MORE[k].forEach(x=>{if(!WORKS[k].ins.includes(x))WORKS[k].ins.push(x)});
+// ===== キーワード別の定型文（どの現場でも使える汎用版） =====
+// 作業内容（自由入力）に含まれる言葉から、指示事項・KY・安全目標・資材・作業の性質を組み立てる。
+// k：キーワード（作業内容にこの言葉が入っていれば使う）、P：[危険のポイント, 私たちはこうする]
+const KW = [
+ {k:["測量","丁張","墨出","位置出","調査","準備"],tg:[],mat:"測量機器、丁張材",
+  ins:["測量・丁張の作業は2人以上で行い、単独で作業しないこと","杭打ちのハンマーは周囲を確認し、手元に注意して打つこと","丁張の杭・貫板には目立つ色を付け、つまずかないようにすること","重機・車両の近くで測量する場合は、オペレーターに合図してから立ち入ること","測量機器を持って移動するときは足元が見えるように持つこと"],
+  P:[["杭打ちのハンマーで手を打つ","ハンマーは柄を短く持ち、手元をよく見て打つ"],["丁張の杭や貫に体をぶつける","丁張に目立つ色を付け、周囲を確認して動く"],["足元の段差や石につまずいて転倒する","通る道を先に確認し、足元を見て歩く"],["測量中に重機・車両と接触する","重機の近くでは合図をして停止させてから立ち入る"]],
+  goal:["足元確認 ヨシ！","2人作業 ヨシ！","手元注意 ヨシ！"]},
+ {k:["草刈","伐採","除草","伐木","抜根","刈払","枝払"],tg:[],mat:"草刈機、チェーンソー",
+  ins:["草刈機・チェーンソーを使うときは保護めがね・すね当てを着用すること","刈払い中は周囲10m以内に人を近づけないこと","伐採木の倒れる方向を決め、退避場所を確保してから伐ること","刃の交換・詰まりの除去はエンジンを止めてから行うこと","草むらの中の石・空き缶などを先に取り除いてから刈ること"],
+  P:[["草刈機の刃で飛んだ石が目に当たる","保護めがねを着用し、周りに人がいないことを確認する"],["伐った木が思わぬ方向に倒れて当たる","倒す方向を決め、退避場所を確保してから伐る"],["刃に絡んだ草を取る際に手を切る","エンジンを止めてから取り除く"],["斜面で草刈中に足を滑らせる","滑りにくい靴を履き、足場を確かめながら刈る"]],
+  goal:["保護めがね着用 ヨシ！","周囲10m確認 ヨシ！","エンジン停止 ヨシ！"]},
+ {k:["掘削","床掘","切土","根切","掘り","すき取","鋤取"],tg:["heavy"],mat:"",
+  ins:["掘削面の崩壊に注意し、法尻に近づかないこと","バックホウの旋回範囲に立ち入らないこと","掘削土は掘削箇所の肩から離して置くこと","湧水や崩れの兆候があれば直ちに作業を止めて報告すること","掘削深さが1.5mを超える場合は法勾配を確保するか土留めを行うこと","地下埋設物の有無を確認し、不明な場合は手掘りで確認すること"],
+  P:[["掘削面が崩れて生き埋めになる","崩れない勾配で掘り、法尻には近づかない"],["バックホウのバケットに接触する","旋回範囲を表示し、合図者の指示で近づく"],["肩に置いた掘削土の重みで掘削面が崩れる","掘削土は肩から離して置き、重機も端に寄せない"],["掘削中に埋設管を壊す","事前に埋設物を確認し、近くは手掘りで掘る"],["床掘内へ昇り降りする際に足を滑らせる","はしご等の昇降設備を使い、手に物を持たない"]],
+  goal:["旋回範囲立入禁止 ヨシ！","法肩に土を置かない ヨシ！","埋設物確認 ヨシ！"]},
+ {k:["埋戻","盛土","敷均","締固","敷砂利","砕石","路盤","転圧","整地"],tg:["heavy","haul"],mat:"埋戻し土、砕石",
+  ins:["重機の後進時は誘導員の合図に従うこと","締固め機械（ローラー・プレート等）の周囲に近づかないこと","ダンプの荷下ろし時は荷台の周囲に立ち入らないこと","敷均し中は重機と作業員の作業範囲を分けること","盛土の法肩付近では重機を路肩側に寄せ過ぎないこと"],
+  P:[["後進してきた重機にひかれる","誘導員を配置し、重機の後方に立たない"],["ランマー・プレートの振動で手を痛める","休憩を挟み、防振手袋を着用する"],["ダンプの荷下ろしで土砂をかぶる","荷台の周囲に立ち入らず、合図で下ろす"],["法肩で重機が傾いて転落する","法肩に寄り過ぎず、誘導員の指示で走行する"]],
+  goal:["後進時誘導 ヨシ！","路肩注意 ヨシ！","転圧機械に近づかない ヨシ！"]},
+ {k:["運搬","搬入","搬出","ダンプ","積込","積み込","残土","搬送","回送"],tg:["haul","road"],mat:"",
+  ins:["ダンプは最大積載量を守り、荷台にシートを掛けること","運転前に車両の始業点検を行うこと","荷台に人を乗せないこと","ダンプの後進時は誘導員の合図に従い、死角に人がいないか確認すること","荷台を上げたまま走行しないこと","公道に泥を持ち出さないよう、出口でタイヤの泥を落とすこと","公道を走行する際は制限速度を守り、歩行者・自転車に注意すること"],
+  P:[["積み過ぎで制動距離が延び、追突する","積込み時に積載量を確認し、積載管理表に記録する"],["後進中に誘導員や作業員をひく","誘導員の合図で後進し、死角に人を入れない"],["荷台から土砂が落ちて後続車に当たる","荷台にシートを掛け、出発前に確認する"],["公道へ出る際に一般車両と接触する","一時停止し、誘導員の合図で出る"],["荷台を上げたまま走り出して架空線に接触する","発進前に荷台が下りていることを確認する"]],
+  goal:["過積載ゼロ ヨシ！","後進時誘導 ヨシ！","シート掛け ヨシ！"]},
+ {k:["吊","クレーン","玉掛","据付","据え付","建込","建て込"],tg:["heavy","lift"],mat:"",
+  ins:["吊り荷の下には絶対に入らないこと","玉掛け用具は使用前に点検すること","玉掛け作業は有資格者が行い、合図者を1人に決めること","吊り荷の誘導は介錯ロープを使い、直接手を添えないこと","吊り上げは地切り後に一旦止め、安定を確認してから旋回すること","重機のクレーン機能は定格荷重を超えないよう荷重表で確認すること"],
+  P:[["吊り荷が落下して下敷きになる","吊り荷の下に入らず、合図者の指示で動く"],["玉掛けワイヤーが外れて吊り荷が振れる","玉掛け前にワイヤー・フックを点検し、有資格者が掛ける"],["吊り荷と構造物の間に手を挟む","介錯ロープを使い、吊り荷に直接手を添えない"],["吊り上げ時に重機が傾いて転倒する","定格荷重を確認し、平らな場所に据えて吊る"]],
+  goal:["吊り荷の下に入らない ヨシ！","合図者1人 ヨシ！","定格荷重確認 ヨシ！"]},
+ {k:["土のう","土嚢"],tg:["heavy","lift"],mat:"土のう袋",
+  ins:["土のう袋は破れ・ほつれを点検してから使用すること","土のうの段積み時は土のうの間に手足を入れないこと","据え付けた土のうの上を通路にしないこと","製作した土のうは平らな場所に並べ、転倒しないよう仮置きすること"],
+  P:[["袋の口を広げている時にバケットから土砂が落ちて当たる","袋を持つ人とオペレーターで合図を決め、投入時は手を離す"],["段積み時に土のうの間に手を挟む","据付けは合図で行い、土のうの間に手を入れない"],["重い土のうを持ち上げて腰を痛める","小型土のうは2人で持つか、機械を使う"],["積んだ土のうが崩れて足に当たる","段積みは互い違いにし、崩れないよう確認する"]],
+  goal:["手を挟まない ヨシ！","合図で投入 ヨシ！","袋の点検 ヨシ！"]},
+ {k:["型枠","型わく","型枠組"],tg:[],mat:"型枠、セパレーター、桟木",
+  ins:["型枠材の運搬時は周囲を確認すること","釘の踏み抜きに注意し、不要な釘は抜いておくこと","飛び出したセパレーターには保護キャップを付けること","丸のこ等の電動工具は使用前に点検し、安全カバーを外さないこと","型枠は倒れないよう控え・支保を確実に取ること"],
+  P:[["型枠の釘を踏み抜く","不要な釘はすぐに抜くか曲げておく"],["飛び出したセパレーターに体をぶつける","セパレーターの端に保護キャップを付ける"],["丸のこで手指を切る","安全カバーを確認し、材料をしっかり固定して切る"],["組み立てた型枠が風で倒れる","控え・支保を確実に取り、倒れる方向に立たない"],["釘を打つ際にハンマーで手を打つ","手元をよく見て打ち、仮止めは軽く行う"]],
+  goal:["釘の踏み抜きゼロ ヨシ！","控えの確認 ヨシ！","保護キャップ取付 ヨシ！"]},
+ {k:["脱型","型枠解体","型枠撤去","型枠ばらし","バラシ","ばらし"],tg:[],mat:"",
+  ins:["脱型時は型枠の落下に注意し、下に人を立ち入らせないこと","脱型は倒れる方向に人がいないことを確認して行うこと","撤去した型枠材は釘を処理してから整理して置くこと","バールを使うときは体勢を安定させ、反動に注意すること"],
+  P:[["脱型時に型枠が倒れて当たる","倒れる方向に人がいないことを確認してから外す"],["バールが外れて体勢を崩す","足場を確保し、バールを確実に掛けて外す"],["撤去した型枠の釘を踏み抜く","外した型枠はすぐに釘を処理する"],["外した型枠材を運ぶ際に周りの人に当たる","声を掛けて運び、周りを確認する"]],
+  goal:["倒れる方向確認 ヨシ！","釘処理 ヨシ！","整理整頓 ヨシ！"]},
+ {k:["鉄筋","配筋","差筋","アンカー"],tg:[],mat:"鉄筋、結束線",
+  ins:["鉄筋の端部には保護キャップを付けること","鉄筋の運搬は2人で行い、周囲に声を掛けること","結束線の切れ端で手を傷つけないよう手袋を着用すること","組み立てた鉄筋の上を歩くときは足元に注意すること"],
+  P:[["鉄筋の端部に体をぶつけて刺さる","端部に保護キャップを付ける"],["長い鉄筋を運ぶ際に周りの人に当たる","2人で声を掛けて運ぶ"],["結束線で手を切る","手袋を着用し、切れ端は片付ける"],["配筋の上で足を取られて転倒する","足場板を敷き、足元を確認して歩く"]],
+  goal:["保護キャップ取付 ヨシ！","2人で運搬 ヨシ！","足元確認 ヨシ！"]},
+ {k:["打設","コンクリート","生コン","モルタル"],tg:["heavy","conc","road"],mat:"生コンクリート",
+  ins:["生コン車の後進時は誘導を確実に行うこと","筒先の振れに注意すること","打設中は型枠の変状を監視すること","バイブレーターは漏電遮断器の付いた電源から使用すること","保護手袋・保護めがねを着用し、コンクリートが皮膚に付かないようにすること","ポンプ車のアウトリガーは敷板の上に確実に張り出すこと","生コンの洗い水を河川・水路に流さないこと"],
+  P:[["ポンプ車の筒先が振れて当たる","筒先は2人で持ち、合図で圧送する"],["生コン車の後進で作業員をひく","誘導員の合図で後進し、後方に立たない"],["型枠がはらんで崩れる","打設速度を守り、型枠を監視する"],["コンクリートが目や皮膚に付いて炎症を起こす","保護めがね・手袋を着用し、付いたらすぐに洗う"],["バイブレーターのコードで感電する","漏電遮断器を使い、コードの損傷を確認する"]],
+  goal:["筒先注意 ヨシ！","型枠監視 ヨシ！","保護めがね着用 ヨシ！"]},
+ {k:["養生"],tg:["elec","fuel","heat"],mat:"養生シート、ジェットヒーター、灯油",
+  ins:["ヒーター使用時は換気を行い、一酸化炭素中毒に注意すること","燃料の保管場所に消火器を置くこと","シート掛けは風の強い時を避け、端部を確実に固定すること","ヒーター周辺に燃えやすい物を置かないこと","養生中のコンクリートの上を歩かないこと"],
+  P:[["ヒーターの熱でシートが燃える","ヒーターとシートの距離を取り、消火器を置く"],["囲いの中で一酸化炭素中毒になる","換気を行い、囲いに入る前に確認する"],["給油時に灯油がこぼれる","給油はヒーターを止めて行い、受け皿を使う"],["風でシートがあおられて転倒する","シートの端を確実に固定し、強風時は作業を止める"]],
+  goal:["火の用心 ヨシ！","換気確認 ヨシ！","消火器設置 ヨシ！"]},
+ {k:["足場","高所","脚立","はしご","梯子"],tg:[],mat:"足場材",
+  ins:["高さ2m以上の作業では安全帯（墜落制止用器具）を使用すること","足場の手すり・作業床に不備がないか作業前に確認すること","脚立は天板に乗らず、開き止めを確実に掛けること","足場の上に資材や工具を置いたままにしないこと","上下作業は行わず、やむを得ない場合は合図と立入禁止措置をすること"],
+  P:[["足場から足を踏み外して墜落する","安全帯を使用し、手すりを確認する"],["脚立の天板に乗ってバランスを崩す","天板には乗らず、適切な高さの脚立を使う"],["上から工具が落ちて下の人に当たる","工具に落下防止ひもを付け、下に人を入れない"],["足場の昇降時に足を滑らせる","昇降は両手を空け、3点支持で昇り降りする"]],
+  goal:["安全帯使用 ヨシ！","3点支持 ヨシ！","上下作業禁止 ヨシ！"]},
+ {k:["法面","のり面","斜面","法肩","法尻"],tg:[],mat:"",
+  ins:["法面の昇降は決められた通路を使い、手に物を持たないこと","法面上で作業するときは親綱・安全帯を使用すること","法面の浮石を先に取り除いてから作業すること","法肩に資材を置かないこと"],
+  P:[["法面で足を滑らせて転落する","親綱・安全帯を使い、足場を確保する"],["浮石が転がり落ちて当たる","浮石を先に取り除き、下に人を入れない"],["法面の昇降時に手に物を持って転倒する","昇降は通路を使い、両手を空ける"],["法肩に置いた資材が落ちて当たる","資材は法肩から離して置く"]],
+  goal:["親綱使用 ヨシ！","浮石除去 ヨシ！","両手を空けて昇降 ヨシ！"]},
+ {k:["撤去","解体","取壊","取り壊","はつり","斫り","ブレーカ","破砕","取外"],tg:["heavy","haul"],mat:"",
+  ins:["撤去は計画した順序で行い、構造物の倒れる方向に人を入れないこと","ブレーカ・はつり作業では保護めがね・耳栓を着用すること","撤去した資材は所定の場所に整理して置くこと","重機の作業範囲に立ち入らないこと","撤去物の積込みは積載量を守り、荷崩れしないよう固定すること"],
+  P:[["撤去中の構造物が倒れて当たる","倒れる方向を確認し、人を近づけない"],["はつりの破片が目に入る","保護めがねを着用し、周りに人を入れない"],["重機で撤去中に作業員と接触する","重機の作業範囲を立入禁止にし、合図者を置く"],["撤去材のとがった部分で手を切る","革手袋を着用し、とがった部分に注意して運ぶ"]],
+  goal:["作業範囲立入禁止 ヨシ！","保護めがね着用 ヨシ！","整理整頓 ヨシ！"]},
+ {k:["切断","溶接","ガス","カッター","研削","グラインダ","穴あけ","削孔"],tg:["heat","elec"],mat:"",
+  ins:["切断・溶接作業の周囲に燃えやすい物を置かず、消火器を備えること","保護めがね・溶接面・革手袋を着用すること","グラインダー・カッターは砥石の割れを点検し、カバーを外さないこと","ガスボンベは立てて固定し、火気から離して置くこと","電動工具は漏電遮断器の付いた電源から使用すること"],
+  P:[["切断の火花が燃え移る","周囲の可燃物を片付け、消火器を置く"],["カッターの砥石が割れて飛ぶ","砥石を点検し、カバーを付けて使う"],["切断時に材料が動いて手を切る","材料を確実に固定してから切る"],["溶接中に感電する","乾いた手袋を着用し、漏電遮断器を使う"]],
+  goal:["火の用心 ヨシ！","保護めがね着用 ヨシ！","材料固定 ヨシ！"]},
+ {k:["ガードレール","防護柵","ガードパイプ","転落防止柵","フェンス","標識","デリネーター"],tg:["heavy","road","haul"],mat:"ガードレール、支柱、ボルト",
+  ins:["交通誘導員を配置し、規制範囲の中で作業すること","支柱・ビームの運搬は合図をして2人で行うこと","作業員は反射ベストを着用し、規制外に出ないこと","支柱の建込み位置は埋設物の有無を確認してから作業すること","ボルトの締付けは規定どおり行い、締め忘れがないか確認すること"],
+  P:[["ビームを運ぶ際に手指を挟む","2人で合図をして運び、置く時は声を掛ける"],["規制外にはみ出して通行車両と接触する","規制内で作業し、車両に背を向けない"],["支柱の打込み時に手元を打つ","打込み中は支柱から手を離し、合図で打つ"],["埋設物を傷つける","事前に埋設物を確認し、位置を表示する"]],
+  goal:["規制内作業 ヨシ！","反射ベスト着用 ヨシ！","2人作業 ヨシ！"]},
+ {k:["規制","誘導","道路","国道","県道","市道","町道","路面","路上"],tg:["road"],mat:"規制材（標識・カラーコーン）",
+  ins:["交通誘導員を配置し、規制範囲の中で作業すること","規制材（標識・カラーコーン）は作業前に設置状況を確認すること","規制の設置・撤去は車両の流れを確認し、通行車両に背を向けないこと","作業員は反射ベストを着用すること","作業終了時は規制を解除する前に路面の清掃と忘れ物を確認すること"],
+  P:[["規制外にはみ出して通行車両と接触する","規制内で作業し、車両に背を向けない"],["規制材の設置中に通行車両にはねられる","車両の流れを確認し、誘導員の合図で設置する"],["一般車両が規制内に進入する","標識・コーンを確実に並べ、誘導員が監視する"],["夜間・薄暮時に作業員が見えにくい","反射ベストを着用し、照明を確保する"]],
+  goal:["規制内作業 ヨシ！","反射ベスト着用 ヨシ！","車両に背を向けない ヨシ！"]},
+ {k:["舗装","アスファルト","切削","乳剤","オーバーレイ","パッチング"],tg:["heavy","road","heat"],mat:"アスファルト合材、乳剤",
+  ins:["アスファルト合材は高温なので、皮膚に付かないよう長袖・手袋を着用すること","フィニッシャ・ローラーの周囲に近づかないこと","ダンプの誘導は1人で行い、合図を統一すること","乳剤の散布時は周囲の車両・人に飛散しないよう注意すること","舗装面が冷えるまで一般車両を通さないこと"],
+  P:[["高温の合材でやけどする","長袖・手袋を着用し、合材に触れない"],["ローラーの後進で作業員をひく","ローラーの後方に立たず、誘導員の合図で動かす"],["フィニッシャに巻き込まれる","作動中は手足を近づけない"],["乳剤が飛散して車両を汚す","風向きに注意し、周囲を養生して散布する"]],
+  goal:["やけど注意 ヨシ！","後進時誘導 ヨシ！","巻き込まれ注意 ヨシ！"]},
+ {k:["側溝","U字","ヒューム","管","集水桝","桝","水路","暗渠","カルバート"],tg:["heavy","lift"],mat:"側溝・管",
+  ins:["製品の吊り込みは吊り荷の下に入らず、合図に従って行うこと","製品の据付け時は製品と床の間に手足を入れないこと","製品の仮置きは転がらないよう歯止めをすること","据付け箇所の床掘面の崩れに注意すること"],
+  P:[["据付け時に製品と床の間に手を挟む","手を入れず、バールで位置を調整する"],["仮置きした管が転がって足に当たる","歯止めをし、管の転がる方向に立たない"],["吊った製品が振れて当たる","介錯ロープを使い、合図者の指示で動かす"],["床掘内で掘削面が崩れる","勾配を確保し、崩れの兆候があれば出る"]],
+  goal:["手を挟まない ヨシ！","歯止め確認 ヨシ！","吊り荷の下に入らない ヨシ！"]},
+ {k:["河川","河床","仮締切","締切","水替","瀬替","根固","水中","護床","河道"],tg:["river","heavy"],mat:"",
+  ins:["河川水位を確認し、増水の兆候があれば直ちに退避すること","河川内では救命胴衣を着用すること","退避経路と退避の合図を作業前に全員で確認すること","流れの速い箇所では命綱を使用し、単独で作業しないこと","河川に油や濁水を流さないよう注意すること","上流の天候・ダム放流の情報に注意すること"],
+  P:[["急な増水で河川内に取り残される","作業前と昼に水位を確認し、退避経路を決めておく"],["河床の濡れた石で足を滑らせて転倒する","滑りにくい靴を履き、足元を確認して歩く"],["深みに足を取られて流される","救命胴衣を着用し、水深を確認して入る"],["冷たい水に濡れて体温が下がる","防寒具・胴長を着用し、濡れたらすぐに着替える"]],
+  goal:["水位確認 ヨシ！","救命胴衣着用 ヨシ！","退避経路確認 ヨシ！"]},
+ {k:["ポンプ","排水","濁水","発電機","揚水","沈砂"],tg:["elec","fuel","river"],mat:"水中ポンプ、発電機、燃料",
+  ins:["水中ポンプ・発電機は接地し、漏電遮断器を使用すること","給油はエンジンを止め、冷えてから行うこと","電源ケーブルは通路を横断させず、損傷がないか確認すること","放流水の濁りを確認すること","ポンプの吊り上げ・据付けは電源を切ってから行うこと","油の流出に備え、吸着マットを準備しておくこと"],
+  P:[["ポンプのケーブルの傷から感電する","使用前にケーブルを点検し、漏電遮断器を使う"],["発電機に給油する際に燃料がこぼれて引火する","エンジンを止め、冷えてから給油する"],["沈砂池・ピットに転落する","周囲に表示をし、近づくときは足元を確認する"],["排水ホースが外れて暴れる","継手と固定を確認してから運転する"]],
+  goal:["漏電遮断器確認 ヨシ！","給油時エンジン停止 ヨシ！","濁水確認 ヨシ！"]},
+ {k:["ブロック","石積","張石","積み","護岸","擁壁"],tg:["heavy","lift"],mat:"ブロック、胴込材",
+  ins:["ブロック・石の据付けは手を挟まないよう、合図をしてから寄せること","吊り荷の下に入らないこと","積み上げ中の背面の崩れに注意すること","重いブロックは機械を使い、無理に人力で持たないこと"],
+  P:[["ブロックと石の間に手を挟む","合図をしてから寄せ、手を入れない"],["重いブロックを持って腰を痛める","機械を使うか2人で持つ"],["積み上げた石が崩れて足に当たる","据付け後に安定を確認してから次を積む"],["吊ったブロックが振れて当たる","介錯ロープを使い、吊り荷の下に入らない"]],
+  goal:["手を挟まない ヨシ！","無理な姿勢をしない ヨシ！","吊り荷の下に入らない ヨシ！"]},
+ {k:["植栽","吹付","緑化","種子","植生","張芝"],tg:[],mat:"種子、肥料",
+  ins:["吹付作業では保護めがね・マスクを着用すること","ホースの継手を確認し、外れて暴れないようにすること","法面上で作業するときは親綱・安全帯を使用すること","吹付機の周囲に関係者以外を立ち入らせないこと"],
+  P:[["吹付材が目に入る","保護めがね・マスクを着用する"],["ホースが外れて暴れて当たる","継手を確認し、ホースを固定する"],["法面で足を滑らせる","親綱・安全帯を使い、足場を確保する"],["肥料・薬剤で手が荒れる","手袋を着用し、作業後に手を洗う"]],
+  goal:["保護めがね着用 ヨシ！","ホース固定 ヨシ！","親綱使用 ヨシ！"]},
+ {k:["杭","矢板","打込","打ち込","引抜","引き抜"],tg:["heavy","lift"],mat:"杭・矢板",
+  ins:["杭・矢板の吊り込みは吊り荷の下に入らず、合図に従って行うこと","打込み中は杭・矢板から手を離し、周囲に近づかないこと","打込み前に地下埋設物・架空線の有無を確認すること","騒音・振動に注意し、周辺への影響を確認すること"],
+  P:[["吊った杭が振れて当たる","介錯ロープを使い、吊り荷の下に入らない"],["打込み中に手を挟む","打込み中は杭から手を離し、合図で打つ"],["引抜き時に杭が跳ねて当たる","引抜き中は近づかず、周囲を立入禁止にする"],["架空線に接触する","事前に架空線を確認し、監視員を置く"]],
+  goal:["吊り荷の下に入らない ヨシ！","合図で打込み ヨシ！","架空線確認 ヨシ！"]},
+ {k:["清掃","片付","片づけ","整理","後始末","跡片付"],tg:["haul"],mat:"",
+  ins:["場内を整理整頓し、忘れ物がないか確認すること","重い資材は2人で持つか、機械を使って積み込むこと","清掃で出たごみは分別し、現場に残さないこと","使用した道具は所定の場所に戻すこと","トラックの荷台から降りるときは飛び降りず、昇降設備を使うこと"],
+  P:[["重い資材を持ち上げて腰を痛める","重い物は2人で持つか機械を使う"],["片付け中に資材につまずいて転倒する","通路の資材を先に片付けて足元を確保する"],["荷台から飛び降りて足を痛める","昇降設備を使い、飛び降りない"],["工具を片付ける際に刃物で手を切る","刃物は刃先を覆い、手袋をして扱う"]],
+  goal:["整理整頓 ヨシ！","忘れ物ゼロ ヨシ！","荷台から飛び降りない ヨシ！"]},
+ {k:["資材","荷下","荷卸","仮置","材料"],tg:["haul","lift"],mat:"",
+  ins:["資材の荷下ろしは合図者を決め、トラックの周囲に人を近づけないこと","資材は平らな場所に崩れないよう置き、通路をふさがないこと","長尺物を運ぶときは前後に声を掛け、周囲を確認すること","積載物はロープで固定し、出発前に確認すること"],
+  P:[["荷下ろし中の資材が崩れて当たる","荷崩れを確認してから荷をほどく"],["長尺物を運ぶ際に周りの人に当たる","前後に声を掛け、周囲を確認して運ぶ"],["仮置きした資材が倒れる","平らな場所に置き、歯止め・転倒防止をする"],["荷台の上で足を滑らせて落ちる","荷台の端に寄らず、昇降は手すりを使う"]],
+  goal:["荷崩れ確認 ヨシ！","通路確保 ヨシ！","声掛け運搬 ヨシ！"]},
+ {k:["塗装","防錆","塗布","区画線","ライン","塗り"],tg:[],mat:"塗料",
+  ins:["塗料・溶剤の使用時は換気を行い、マスクを着用すること","塗料の保管場所は火気厳禁とし、消火器を置くこと","塗料が皮膚・目に付かないよう手袋・保護めがねを着用すること","塗料の空き缶・ウエスは持ち帰り、現場に残さないこと"],
+  P:[["溶剤の蒸気を吸って気分が悪くなる","換気を行い、マスクを着用する"],["塗料に引火する","火気を近づけず、消火器を置く"],["塗料が目に入る","保護めがねを着用する"],["塗装中に足場から落ちる","足場を確認し、安全帯を使う"]],
+  goal:["換気確認 ヨシ！","火気厳禁 ヨシ！","保護具着用 ヨシ！"]},
+ {k:["電気","配線","照明","電源","通電"],tg:["elec"],mat:"",
+  ins:["電気工事は有資格者が行うこと","電源ケーブルは通路を横断させず、損傷がないか確認すること","分電盤には漏電遮断器を付け、取扱者を表示すること","作業前に電源を切り、通電していないことを確認すること"],
+  P:[["ケーブルの傷から感電する","使用前にケーブルを点検し、漏電遮断器を使う"],["ケーブルに足を引っかけて転倒する","ケーブルは通路を避けて配線する"],["通電中の配線に触れて感電する","電源を切り、検電してから作業する"],["タコ足配線で過熱する","容量を確認し、タコ足配線をしない"]],
+  goal:["漏電遮断器確認 ヨシ！","検電確認 ヨシ！","配線整理 ヨシ！"]},
+ {k:["除雪","融雪","凍結","雪寄"],tg:["heavy"],mat:"融雪剤",
+  ins:["除雪機械の周囲に人を近づけないこと","凍結した路面・通路には融雪剤をまき、滑らないようにすること","除雪した雪で視界や通路をふさがないこと","防寒具・手袋を着用し、体を冷やさないこと"],
+  P:[["凍結した路面で足を滑らせる","融雪剤をまき、滑りにくい靴を履く"],["除雪機械と接触する","機械の周囲に近づかず、合図して作業する"],["屋根・法面からの落雪に当たる","落雪のおそれがある場所に近づかない"],["寒さで手がかじかみ、工具を落とす","防寒手袋を着用し、適宜休憩を取る"]],
+  goal:["足元注意 ヨシ！","融雪剤散布 ヨシ！","落雪注意 ヨシ！"]},
+ {k:["仮設","工事用道路","敷鉄板","鉄板","仮橋","仮置場"],tg:["heavy","haul"],mat:"敷鉄板",
+  ins:["敷鉄板の吊り込みは吊り荷の下に入らず、合図に従って行うこと","敷鉄板の継目・段差には目印を付け、つまずかないようにすること","工事用道路の路肩には転落防止の表示をすること","仮設物は作業前に変状・損傷がないか点検すること"],
+  P:[["敷鉄板の段差につまずいて転倒する","継目に目印を付け、足元を確認して歩く"],["吊った鉄板が振れて当たる","介錯ロープを使い、吊り荷の下に入らない"],["濡れた鉄板の上で足を滑らせる","鉄板の上は走らず、足元を確認して歩く"],["工事用道路の路肩から車両が転落する","路肩に表示をし、徐行して走行する"]],
+  goal:["足元確認 ヨシ！","路肩注意 ヨシ！","吊り荷の下に入らない ヨシ！"]},
+ {k:["重機","バックホウ","ユンボ","ブルドーザ","ローラー","クレーン車"],tg:["heavy"],mat:"",
+  ins:["重機の始業点検を行い、点検表に記録すること","重機の旋回範囲に立ち入らないこと","重機の後進時は誘導員の合図に従うこと","重機から離れるときはバケットを地面に下ろし、エンジンを止めること"],
+  P:[["重機の旋回範囲に入って接触する","旋回範囲を表示し、合図者の指示で近づく"],["後進してきた重機にひかれる","誘導員を配置し、重機の後方に立たない"],["重機の乗り降りで足を滑らせる","3点支持で乗り降りし、ステップの泥を落とす"],["重機が傾いて転倒する","平らで締まった場所に据え、路肩に寄せない"]],
+  goal:["旋回範囲立入禁止 ヨシ！","後進時誘導 ヨシ！","始業点検 ヨシ！"]}
+];
+// どのキーワードにも当てはまらない作業に使う一般的な内容
+const KW_GENERIC = {tg:[],mat:"",
+  ins:["作業前に作業手順と危険箇所を全員で確認すること","保護帽・安全靴など保護具を正しく着用すること","足元と周囲の状況を確認してから作業すること","無理な姿勢での作業をせず、重い物は2人で持つこと","作業場所を整理整頓し、通路を確保すること","体調が悪いときは無理をせず、すぐに申し出ること"],
+  P:[["足元の段差や資材につまずいて転倒する","通路を整理し、足元を確認して歩く"],["重い物を持ち上げて腰を痛める","2人で持つか機械を使う"],["工具の取扱いを誤ってけがをする","工具を点検し、正しい使い方で扱う"],["周りの作業員と接触する","声を掛け合い、作業範囲を確認する"],["寒さで手がかじかみ、物を落とす","防寒手袋を着用し、適宜休憩を取る"]],
+  goal:["足元確認 ヨシ！","声掛け確認 ヨシ！","保護具着用 ヨシ！"]};
+
+// どの作業にも使える安全目標（作業ごとの目標に足して、日替わりの幅を広げる）
+const GOAL_COMMON = ["指差呼称 ヨシ！","声掛け確認 ヨシ！","整理整頓 ヨシ！","保護具着用 ヨシ！","足元確認 ヨシ！","無理な姿勢をしない ヨシ！","ゼロ災でいこう ヨシ！"];
+// 「・」でまとめていた工種を、別々の作業に分ける（同じ日にしない作業もあるため）
+//   [新しい名前, 除く文（正規表現）, 作業の性質を置き換える場合]
+const SPLIT = {
+  "準備工・測量":[["準備工"],["測量"]],
+  "土砂・土のう運搬":[["土砂運搬"],["土のう運搬"]],
+  "路体盛土・敷砂利":[["路体盛土"],["敷砂利"]],
+  "仮締切・遮水シート":[["仮締切",/シート/]],
+  "濁水処理・ポンプ排水":[["濁水処理"],["ポンプ排水"]],
+  "丁張・床掘":[["床掘"]],
+  "型枠組立・脱型":[["型枠組立",/脱型|撤去した型枠/],["型枠脱型",/組立|組み立て|控え・支保|丸のこ/]],
+  "後片付け・清掃":[["後片付け"],["清掃"]]
+};
+function splitWorks(W){
+  const out={};
+  for(const k of Object.keys(W)){const sp=SPLIT[k];if(!sp){out[k]=W[k];continue}
+    for(const [name,ex,tg] of sp){if(W[name]||out[name])continue;const w=JSON.parse(JSON.stringify(W[k]));const ok=t=>!ex||!ex.test(t||"");
+      const keep=w.hz.map((h,i)=>ok(h)&&ok(w.ac[i]));w.hz=w.hz.filter((_,i)=>keep[i]);w.ac=w.ac.filter((_,i)=>keep[i]);
+      w.ins=w.ins.filter(ok);w.goal=[].concat(w.goal||[]).filter(ok);w.mat=(w.mat||"").split("、").filter(ok).join("、");if(tg)w.tg=tg;out[name]=w}}
+  return out;
+}
+{const sw=splitWorks(WORKS);for(const k of Object.keys(WORKS))delete WORKS[k];Object.assign(WORKS,sw)}
+// 作業名の言葉に合う定型文を組み立てる（リストにない自由入力の作業もこれで作る）
+const _kwCache={};
+function kwMods(name){return KW.filter(m=>m.k.some(x=>name.includes(x)))}
+function mix(lists){const out=[];const m=Math.max(0,...lists.map(l=>l.length));for(let r=0;r<m;r++)lists.forEach(l=>{if(l[r]!=null&&!out.includes(l[r]))out.push(l[r])});return out}
+function kwTpl(name){
+  if(_kwCache[name])return _kwCache[name];
+  let ms=kwMods(name);if(!ms.length)ms=[KW_GENERIC];
+  const P=mix(ms.map(m=>m.P.map(x=>x.join("\u0001")))).map(x=>x.split("\u0001"));
+  return _kwCache[name]={auto:true,mat:uniq(ms.flatMap(m=>(m.mat||"").split("、"))).join("、"),ins:mix(ms.map(m=>m.ins)),hz:P.map(x=>x[0]),ac:P.map(x=>x[1]),goal:uniq(mix(ms.map(m=>m.goal)).concat(GOAL_COMMON)),tg:uniq(ms.flatMap(m=>m.tg))};
+}
+// 作業の定型文：リスト（設定で直せる）にあればそれ、安全目標は言葉から作ったものも足して増やす。無ければ言葉から作る
+function joinT(ws){const P=mix(ws.map(x=>x.hz.map((h,i)=>h+"\u0001"+(x.ac[i]||"")))).map(x=>x.split("\u0001"));
+  return {mat:uniq(ws.flatMap(x=>(x.mat||"").split("、"))).join("、"),ins:mix(ws.map(x=>x.ins)),hz:P.map(x=>x[0]),ac:P.map(x=>x[1]),goal:mix(ws.map(x=>[].concat(x.goal||[]))),tg:uniq(ws.flatMap(x=>x.tg||[]))}}
+function tpl(name){
+  const w=worksDB()[name];
+  if(!w){if(SPLIT[name]&&SPLIT[name].every(x=>worksDB()[x[0]]))return joinT(SPLIT[name].map(x=>tpl(x[0])));return kwTpl(name)} // 以前の名前（「・」入り）は分けた工種をまとめて使う
+  return {...w,goal:uniq([].concat(w.goal||[]).concat(mix(kwMods(name).map(m=>m.goal))).concat(GOAL_COMMON))};
+}
+// 自由入力した作業名をリストに足す（次からリストで選べる）
+function addExtras(names){const L=DB.set.extraWorks=DB.set.extraWorks||[];names.forEach(n=>{n=n.trim();if(n&&!worksDB()[n]&&!L.includes(n))L.push(n)})}
 // 工種（作業の種類）と定型文：初期値は WORKS、設定で画面から編集すると DB.set.works に保存
 function worksDB(){return DB.set.works||WORKS}
-function order(){return Object.keys(worksDB())}
+function order(){const k=Object.keys(worksDB());return k.concat((DB.set.extraWorks||[]).filter(x=>!k.includes(x)))}
 function worksEdit(){if(!DB.set.works)DB.set.works=JSON.parse(JSON.stringify(WORKS));return DB.set.works}
 // 作業の性質（自動作成の巡視チェック・連絡調整・重機点検に使う）
 const TAG_LABEL = {heavy:"重機を使う",lift:"クレーン機能で吊る",road:"国道で交通規制・誘導",haul:"ダンプ・トラックで運ぶ",river:"河川内・水際の作業",elec:"発電機・電気機器",fuel:"燃料を扱う",conc:"ポンプ車で打設",heat:"ヒーター等の火気"};
@@ -767,6 +949,7 @@ function norm(d){
   if(d.set.cos==null)d.set.cos=COS_DEFAULT;
   // 画面で工種を直していた場合も、追加した指示事項を足す
   if(!d.set.insMore1){d.set.insMore1=true;if(d.set.works)for(const k in INS_MORE){const w=d.set.works[k];if(w)INS_MORE[k].forEach(x=>{if(!w.ins.includes(x))w.ins.push(x)})}}
+  if(!d.set.split1){d.set.split1=true;if(d.set.works)d.set.works=splitWorks(d.set.works)}
   if(!d.set.cosAbbr1){d.set.cosAbbr1=true;const ab=v=>CO_ABBR[v]||v;d.set.cos=listOf(d.set.cos).map(ab).join("\n");
     for(const D of Object.values(d.days||{})){(D.crews||[]).forEach(c=>c.co=ab(c.co));if(D.ky)D.ky.co=ab(D.ky.co)}}
   if(!d.set.cosAdded1){d.set.cosAdded1=true;const have=listOf(d.set.cos);d.set.cos=have.concat(listOf(COS_DEFAULT).filter(x=>!have.includes(x))).join("\n")}if(d.set.leads==null)d.set.leads=LEADS_DEFAULT;
@@ -807,7 +990,7 @@ function holidays(){return DB.set.holidays||HOLIDAYS}
 function nextWorkDay(s){let d=parse(s);for(let i=0;i<30;i++){d.setDate(d.getDate()+1);const ds=ymd(d);if(!isOff(ds))return ds}return ymd(d)}
 function mdw(s){const d=parse(s);return (d.getMonth()+1)+"月"+d.getDate()+"日（"+"日月火水木金土"[d.getDay()]+"）"}
 function isOff(s){return holidays().includes(s)}
-function tagsOf(ws){const W=worksDB();return uniq(ws.flatMap(k=>(W[k]&&W[k].tg)||[]))}
+function tagsOf(ws){return uniq(ws.flatMap(k=>tpl(k).tg||[]))}
 function ckApplicable(works){const t=tagsOf(works);return new Set([...CK_BASE,...t.flatMap(x=>CK_TAG[x]||[])])}
 // 点検者：その日の記録 → 無ければ前回その機械を点検した人
 function inspBy(ds,m){const D=DB.days[ds]||{};if(D.jukiBy2&&D.jukiBy2[m])return D.jukiBy2[m];if(D.juki&&D.juki[m]&&D.jukiBy)return D.jukiBy;return ""}
@@ -863,10 +1046,11 @@ let WK_OPEN=null; // 開いている工種名
 const lines=v=>v.split("\n").map(x=>x.trim()).filter(Boolean);
 function renderWk(){
   const W=worksDB(),el=$("wkList");
-  el.innerHTML=order().map(k=>{const w=W[k],open=WK_OPEN===k;
+  const ex=(DB.set.extraWorks||[]).filter(x=>!W[x]);
+  el.innerHTML=Object.keys(W).map(k=>{const w=W[k],open=WK_OPEN===k;
     return `<div class="crew ${open?"curp":""}"><div class="spread"><div><b>${esc(k)}</b><br><span class="note">${(w.tg||[]).map(t=>TAG_LABEL[t]).join("・")||"重機・電気など使わない"}　指示${w.ins.length}・KY${w.hz.length}・目標${[].concat(w.goal||[]).length}</span></div>
       <button class="btn s" data-wkopen="${esc(k)}">${open?"閉じる":"直す"}</button></div>
-      ${open?wkForm(k,w):""}</div>`}).join("");
+      ${open?wkForm(k,w):""}</div>`}).join("")+(ex.length?`<div class="note" style="margin:10px 0 4px">自由入力から追加された作業（文章は作業名の言葉から自動で作ります。「定型文を作る」で文章を直せます）</div>`+ex.map(k=>`<div class="crew"><div class="spread"><div><b>${esc(k)}</b><br><span class="note">自動：${esc(kwMods(k).length?"言葉から作成":"一般的な内容")}</span></div><span class="btns"><button class="btn s" data-wkmk="${esc(k)}">定型文を作る</button><button class="btn s w" data-wkxdel="${esc(k)}">削除</button></span></div></div>`).join(""):"");
 }
 function wkForm(k,w){
   return `<label class="f">工種名</label><input type="text" data-wkname value="${esc(k)}">
@@ -967,14 +1151,14 @@ function autoFill(){
 function insFor(W,D){const ins=dayInsAll(W,CUR);const wi=wIns(D.weather,CUR);return (wi?ins.slice(0,1).concat(wi):ins).join("\n")}
 // 選んだ作業から、指示事項・資材・連絡調整・巡視チェック・KYを作る（作業内容を変えたときも呼ぶ）
 function fillFromWorks(D){
-  D.works=D.works.filter(k=>worksDB()[k]); // 削除した工種は外す
+  D.works=uniq(D.works);
   if(!D.works.length)return false;
-  const W=D.works.map(k=>worksDB()[k]).filter(Boolean);const tg=tagsOf(D.works);
+  const W=D.works.map(tpl);const tg=tagsOf(D.works);
   const c=D.crews[0];
   if(!c.work||c.work===c._auto)c.work=c._auto=D.works.join("、");
   if(!c.lead)c.lead=leads()[0]||(DB.set.agent||"").split(/\s/)[0];
   // 班ごとに、その班の作業から指示事項を作る（2班目以降は作業内容がリストにある班だけ）
-  D.crews.forEach((cr,i)=>{const own=workTokens(cr.work).filter(x=>worksDB()[x]).map(x=>worksDB()[x]);const cw=own.length?own:(i===0?W:[]);if(cw.length)cr.ins=insFor(cw,D)});
+  D.crews.forEach((cr,i)=>{const own=workTokens(cr.work).map(tpl);const cw=own.length?own:(i===0?W:[]);if(cw.length)cr.ins=insFor(cw,D)});
   D.materials=uniq(W.map(w=>w.mat).join("、").split("、")).join("、");
   const co=[];if(D.works.length>1)co.push(COORD_MULTI);
   ["river","conc","lift","heavy","road","heat","elec"].forEach(t=>{if(tg.includes(t))co.push(COORD_TAG[t])});
@@ -1005,7 +1189,7 @@ function dayGoal(w,s){const g=[].concat(w.goal||[]);return g.length?g[dayNo(s)%g
 function similar(a,b){return a===b||a.slice(0,5)===b.slice(0,5)}
 function pickRR(W,f,n){const out=[];const m=Math.max(0,...W.map(w=>f(w).length));for(let r=0;r<m&&out.length<n;r++)W.forEach(w=>{const v=f(w)[r];if(v&&out.length<n&&!out.some(o=>similar(o,v)))out.push(v)});return out}
 function kyFromDay(ws){
-  const D=day(),K=D.ky;const W=(ws||D.works).map(k=>worksDB()[k]).filter(Boolean);const wa=wAdd(D.weather);
+  const D=day(),K=D.ky;const W=(ws||D.works).map(tpl);const wa=wAdd(D.weather);
   if(!ws)K.work=D.crews.map(c=>c.work).filter(Boolean).join("、")||D.works.join("、");
   // 危険のポイントと対策は同じ番号どうしが対応しているので、組のまま拾う
   const P=W.map(w=>dayPairs(w,CUR));const pairs=[];const m=Math.max(0,...P.map(x=>x.length));
@@ -1013,7 +1197,7 @@ function kyFromDay(ws){
   let hz=pairs.map(p=>p[0]),ac=pairs.map(p=>p[1]);
   if(wa){hz[2]=wa.hz;ac[2]=wa.ac}
   while(hz.length<3)hz.push("");while(ac.length<3)ac.push("");
-  K.hz=hz;K.ac=ac;K.goal=W[0]?dayGoal(W[0],CUR):"";
+  K.hz=hz;K.ac=ac;K.goal=W.length?dayGoal({goal:mix(W.map(w=>[].concat(w.goal||[])))},CUR):"";
   const n=D.crews.reduce((s,c)=>s+(+c.n||0),0);K.num=n||K.num;
   K.leader=K.leader||D.crews[0].lead;
 }
@@ -1035,6 +1219,8 @@ document.addEventListener("click",e=>{
   if(b.dataset.wktag){const w=worksEdit()[WK_OPEN],t=b.dataset.wktag;w.tg=w.tg||[];w.tg=w.tg.includes(t)?w.tg.filter(x=>x!==t):[...w.tg,t];save();renderWk();return}
   if(b.dataset.wkpadd!==undefined){const w=worksEdit()[WK_OPEN];w.hz.push("");w.ac.push("");save();renderWk();return}
   if(b.dataset.wkpdel!==undefined){const w=worksEdit()[WK_OPEN],i=+b.dataset.wkpdel;w.hz.splice(i,1);w.ac.splice(i,1);save();renderWk();return}
+  if(b.dataset.wkxdel!==undefined){const k=b.dataset.wkxdel;if(!confirm("「"+k+"」をリストから外します。よろしいですか？"))return;DB.set.extraWorks=(DB.set.extraWorks||[]).filter(x=>x!==k);save();renderAll();return}
+  if(b.dataset.wkmk!==undefined){const k=b.dataset.wkmk,t=kwTpl(k);worksEdit()[k]={mat:t.mat,ins:t.ins.slice(),hz:t.hz.slice(),ac:t.ac.slice(),goal:t.goal.slice(),tg:t.tg.slice()};DB.set.extraWorks=(DB.set.extraWorks||[]).filter(x=>x!==k);WK_OPEN=k;save();renderAll();toast("文章を直せます");return}
   if(b.dataset.wkdel!==undefined){if(!confirm("工種「"+WK_OPEN+"」を削除します。よろしいですか？"))return;const k=WK_OPEN;delete worksEdit()[k];
     WK_OPEN=null;save();renderAll();toast("削除しました");return}
   if(b.dataset.w){D.weather=b.dataset.w;if(D.works.length)fillFromWorks(D);save();renderAll();return}
@@ -1096,6 +1282,7 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("change",e=>{
   const t=e.target;
+  if(t.dataset.c!==undefined&&t.dataset.f==="work"){const D=day();syncWorks(D);fillFromWorks(D);save();renderAll();return}
   if(t.dataset.ipname!==undefined){const e=insps()[+t.dataset.ipname],from=e.name,to=t.value.trim();if(!to||to===from){t.value=from;return}
     if(insps().some(x=>x.name===to)){toast("同じ名前があります");t.value=from;return}
     e.name=to;for(const D of Object.values(DB.days))if(D.juki&&D.juki[from]){D.juki[to]=D.juki[from];delete D.juki[from]}save();renderAll();toast("名前を変えました");return}
@@ -1133,10 +1320,10 @@ function lvScale(el){
 addEventListener("resize",()=>{["lvNippo","lvKy"].forEach(id=>lvScale($(id)))});
 // 作業内容（「、」区切り）のうち工種リストにあるもの
 function workTokens(v){return (v||"").split(/[、,，]/).map(x=>x.trim()).filter(Boolean)}
-function syncWorks(D){const known=uniq(D.crews.flatMap(c=>workTokens(c.work)).filter(x=>worksDB()[x]));D.works=known}
-function crewW(D,i){const t=workTokens((D.crews[i]||{}).work).filter(x=>worksDB()[x]);return (t.length?t:D.works).map(k=>worksDB()[k]).filter(Boolean)}
+function syncWorks(D){const all=uniq(D.crews.flatMap(c=>workTokens(c.work)));addExtras(all);D.works=all}
+function crewW(D,i){const t=workTokens((D.crews[i]||{}).work);return (t.length?t:D.works).map(tpl)}
 function edSpec(k){
-  const D=day(),K=D.ky,p=k.split(":");const W=D.works.map(x=>worksDB()[x]).filter(Boolean);const wa=wAdd(D.weather);
+  const D=day(),K=D.ky,p=k.split(":");const W=D.works.map(tpl);const wa=wAdd(D.weather);
   const crew=i=>{while(D.crews.length<=i)D.crews.push({co:"",n:"",work:"",lead:"",ins:""});return D.crews[i]};
   if(p[0]==="c"){const i=+p[1],f=p[2],c=D.crews[i]||{};
     const base={get:()=>c[f]||"",set:v=>{crew(i)[f]=v;if(f==="work"){syncWorks(D);fillFromWorks(D)}}};
@@ -1154,7 +1341,7 @@ function edSpec(k){
   if(k==="tc")return {title:"指示・是正事項",type:"area",get:()=>[D.treat,D.correct].filter(Boolean).join("\n"),set:v=>{D.treat="";D.correct=v},sg:[]};
   if(k==="remarks")return A("備考","remarks",[]);
   const KA=(title,get,set,sg,extra)=>({title,type:"area",one:true,get,set,sg,...extra});
-  if(k==="k:work")return {title:"作業内容（複数選べます）",type:"multi",list:order(),get:()=>K.work,set:v=>{K.work=v;const t=workTokens(v).filter(x=>worksDB()[x]);if(t.length)kyFromDay(t)}};
+  if(k==="k:work")return {title:"作業内容（複数選べます）",type:"multi",list:order(),get:()=>K.work,set:v=>{K.work=v;const t=workTokens(v);addExtras(t);if(t.length)kyFromDay(t)}};
   if(p[0]==="k"&&p[1]==="hz"){const i=+p[2];const pairs=W.flatMap(w=>w.hz.map((h,j)=>[h,w.ac[j]||""])).filter(x=>x[0]);if(wa)pairs.push([wa.hz,wa.ac]);
     return KA("危険のポイント "+(i+1),()=>K.hz[i]||"",v=>{K.hz[i]=v;const q=pairs.find(x=>x[0]===v);if(q&&!K.ac[i])K.ac[i]=q[1]},pairs.map(x=>x[0]),{hint:"候補を選ぶと、対策（私たちはこうする）が空欄なら対応するものが入ります"})}
   if(p[0]==="k"&&p[1]==="ac"){const i=+p[2];return KA("私たちはこうする "+(i+1),()=>K.ac[i]||"",v=>K.ac[i]=v,uniq(W.flatMap(w=>w.ac).concat(wa?[wa.ac]:[])))}

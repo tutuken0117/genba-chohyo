@@ -1229,7 +1229,8 @@ function fillFromWorks(D){
   if(!c.work||c.work===c._auto)c.work=c._auto=D.works.join("、");
   if(!c.lead)c.lead=leads()[0]||(DB.set.agent||"").split(/\s/)[0];
   // 班ごとに、その班の作業から指示事項を作る（2班目以降は作業内容がリストにある班だけ）
-  D.crews.forEach((cr,i)=>{const own=workTokens(cr.work).map(tpl);const cw=own.length?own:(i===0?W:[]);if(cw.length)cr.ins=insFor(cw,D,i)});
+  // 2班目以降で作業内容が空欄の行は、指示事項も空欄にする（作業内容を消したら指示事項も消える）
+  D.crews.forEach((cr,i)=>{const own=workTokens(cr.work).map(tpl);const cw=own.length?own:(i===0?W:[]);if(cw.length)cr.ins=insFor(cw,D,i);else if(i>0)cr.ins=""});
   D.materials=uniq(W.map(w=>w.mat).join("、").split("、")).join("、");
   const co=[];if(D.works.length>1)co.push(COORD_MULTI);
   ["river","conc","lift","heavy","road","heat","elec"].forEach(t=>{if(tg.includes(t))co.push(COORD_TAG[t])});
@@ -1429,7 +1430,8 @@ function edSpec(k){
   if(/^k\d+$/.test(p[0]))p[0]="k";k=p.join(":");
   const crew=i=>{while(D.crews.length<=i)D.crews.push({co:"",n:"",work:"",lead:"",ins:""});return D.crews[i]};
   if(p[0]==="c"){const i=+p[1],f=p[2],c=D.crews[i]||{};
-    const base={get:()=>c[f]||"",set:v=>{crew(i)[f]=v;if(f==="work"){syncWorks(D);fillFromWorks(D)}else kyMeta(D)}};
+    const base={get:()=>c[f]||"",set:v=>{const c=crew(i);c[f]=v;if(i>0&&!c.co&&!workTokens(c.work).length){c.ins="";c.lead="";c.n=""}
+      if(f==="work"){syncWorks(D);if(!fillFromWorks(D)&&i>0&&!workTokens(c.work).length)c.ins=""}else kyMeta(D)}};
     if(f==="co")return {...base,title:"業者名",type:"pick",list:cos()};
     if(f==="lead")return {...base,title:"作業責任者",type:"pick",list:uniq(leads().concat(members().map(m=>m.name.split(/\s|　/)[0])))};
     if(f==="n")return {...base,title:"作業人数",type:"pick",list:[...Array(15)].map((_,j)=>String(j+1)),num:true};

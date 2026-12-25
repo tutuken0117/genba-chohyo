@@ -15,7 +15,9 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:-apple-system,"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;-webkit-text-size-adjust:100%}
 header{position:sticky;top:0;z-index:20;background:var(--acc);color:#fff;padding:10px 12px calc(8px) 12px;padding-top:max(10px,env(safe-area-inset-top))}
-header h1{font-size:16px;margin:0 0 6px;font-weight:600}
+header h1{font-size:16px;margin:0 0 6px;font-weight:600;display:flex;align-items:center}
+.saved{margin-left:auto;font-size:12px;font-weight:normal;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.15);transition:background .4s}
+.saved.flash{background:rgba(255,255,255,.45)}
 .daterow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .daterow input[type=date]{font-size:16px;padding:6px 8px;border-radius:8px;border:none}
 .daterow .wa{font-size:13px;opacity:.9}
@@ -132,7 +134,7 @@ details.more>summary::before{content:"▶ "}details.more[open]>summary::before{c
 </head>
 <body>
 <header>
-  <h1 id="ttl">現場安全帳票</h1>
+  <h1><span id="ttl">現場安全帳票</span><span id="saved" class="saved" title="入力するたびに、この端末に自動で保存しています">✓ 自動保存</span></h1>
   <div class="daterow">
     <input type="date" id="date">
     <span class="wa" id="wa"></span>
@@ -310,9 +312,9 @@ details.more>summary::before{content:"▶ "}details.more[open]>summary::before{c
       <button class="btn" id="exp">バックアップを書き出す</button>
       <label class="btn" style="display:inline-block">読み込む<input type="file" id="imp" accept=".json" class="hidden"></label>
     </div>
-    <div class="note" style="margin-top:6px">データはこの端末（ブラウザ）に保存されます。機種変更やPCで使うときは、バックアップを書き出して読み込んでください。</div>
+    <div class="note" style="margin-top:6px">保存ボタンはありません。入力するたびにこの端末（ブラウザ）へ自動で保存され、画面右上に「✓ 保存しました」と時刻が出ます。機種変更やPCで使うときは、バックアップを書き出して読み込んでください。</div>
   </div>
-  <div class="note" style="text-align:center;margin:10px 0">アプリの版：2026.12.15-5　<button class="btn s" id="reloadApp">最新版を読み込む</button></div>
+  <div class="note" style="text-align:center;margin:10px 0">アプリの版：2026.12.25-1　<button class="btn s" id="reloadApp">最新版を読み込む</button></div>
 </section>
 </main>
 
@@ -1026,7 +1028,11 @@ function load(){
     insp:[{kind:"heavy",name:"バックホウ 0.45m3 クレーン機能付"},{kind:"gen",name:"発動発電機 45kVA"},{kind:"sling",name:"玉掛け用具"},{kind:"karishime",name:"仮締切"}],
     cars:CARS_DEFAULT,items:"土砂,大型土のう,再生砕石,撤去土砂,高密度PE管",cos:COS_DEFAULT,leads:LEADS_DEFAULT}});
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast("保存に失敗しました")}clearTimeout(save._t);save._t=setTimeout(()=>{if(typeof renderLive==="function")renderLive()},200)}
+// 保存ボタンはない：入力するたびにこの端末（ブラウザ）へ自動保存し、右上に「✓ 保存しました 時:分」を出す
+function savedMark(ok){const el=document.getElementById("saved");if(!el)return;const d=new Date();
+  el.textContent=ok?"✓ 保存しました "+d.getHours()+":"+String(d.getMinutes()).padStart(2,"0"):"⚠ 保存できません";
+  el.classList.add("flash");clearTimeout(el._f);el._f=setTimeout(()=>el.classList.remove("flash"),700)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DB));savedMark(true)}catch(e){savedMark(false);toast("保存に失敗しました")}clearTimeout(save._t);save._t=setTimeout(()=>{if(typeof renderLive==="function")renderLive()},200)}
 const $=id=>document.getElementById(id);
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),1800)}
 function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
@@ -1363,7 +1369,7 @@ document.addEventListener("click",e=>{
     case "pNippo":printDocs(["nippo"]);break;
     case "pKy":printDocs(["ky"]);break;
     case "pMore":{const c=prompt("印刷する表を番号で選んでください\n1：点検表（今月・全部）\n2：積載確認表・目視（今月）\n3：積載管理表・計量（今月）\n4：今月の日報をまとめて\n5：今月のKYをまとめて","1");if(c==="1")printDocs(["insp"]);if(c==="2")printDocs(["vis"]);if(c==="3")printDocs(["load"]);if(c==="4")printMonth("nippo");if(c==="5")printMonth("ky");break}
-    case "exp":{const blob=new Blob([JSON.stringify(DB,null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="genba_backup_"+CUR+".json";a.click();break}
+    case "exp":{const blob=new Blob([JSON.stringify(DB,null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="genba_backup_"+CUR+".json";a.click();toast("バックアップを「ダウンロード」に保存しました："+a.download);break}
   }
 });
 document.addEventListener("input",e=>{

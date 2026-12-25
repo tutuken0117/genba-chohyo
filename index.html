@@ -16,6 +16,8 @@
 body{margin:0;font-family:-apple-system,"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;-webkit-text-size-adjust:100%}
 header{position:sticky;top:0;z-index:20;background:var(--acc);color:#fff;padding:10px 12px calc(8px) 12px;padding-top:max(10px,env(safe-area-inset-top))}
 header h1{font-size:16px;margin:0 0 6px;font-weight:600;display:flex;align-items:center}
+#pvM{flex:none;background:#fff;color:#333;font-size:13px;padding:6px 12px;border-bottom:1px solid #ccc}
+#pvM.done{background:#e3f4e8;color:#1f6f3f;font-weight:bold}
 .saved{margin-left:auto;font-size:12px;font-weight:normal;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.15);transition:background .4s}
 .saved.flash{background:rgba(255,255,255,.45)}
 .daterow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -314,7 +316,7 @@ details.more>summary::before{content:"▶ "}details.more[open]>summary::before{c
     </div>
     <div class="note" style="margin-top:6px">保存ボタンはありません。入力するたびにこの端末（ブラウザ）へ自動で保存され、画面右上に「✓ 保存しました」と時刻が出ます。機種変更やPCで使うときは、バックアップを書き出して読み込んでください。</div>
   </div>
-  <div class="note" style="text-align:center;margin:10px 0">アプリの版：2026.12.25-1　<button class="btn s" id="reloadApp">最新版を読み込む</button></div>
+  <div class="note" style="text-align:center;margin:10px 0">アプリの版：2026.12.25-2　<button class="btn s" id="reloadApp">最新版を読み込む</button></div>
 </section>
 </main>
 
@@ -326,7 +328,7 @@ details.more>summary::before{content:"▶ "}details.more[open]>summary::before{c
 <div class="toast" id="toast"></div>
 <div id="print"></div>
 <div id="ed"><div class="edb"><div class="edh"><b id="edT"></b><button class="btn s" id="edX">閉じる</button></div><div id="edC"></div><div class="btns" style="margin-top:10px"><button class="btn p" id="edOk" style="flex:1">決定</button><button class="btn" id="edClr">空欄にする</button></div></div></div>
-<div id="pv"><div class="pvh"><button class="btn" id="pvClose">✕ 閉じる</button><span class="pvn" id="pvN"></span><button class="btn pvz" id="pvOut">－</button><button class="btn pvz" id="pvIn">＋</button><button class="btn go" id="pvPrint">印刷/PDF</button></div><div id="pvBody"></div></div>
+<div id="pv"><div class="pvh"><button class="btn" id="pvClose">✕ 閉じる</button><span class="pvn" id="pvN"></span><button class="btn pvz" id="pvOut">－</button><button class="btn pvz" id="pvIn">＋</button><button class="btn go" id="pvPrint">印刷/PDF</button></div><div id="pvM"></div><div id="pvBody"></div></div>
 
 <script>
 /* ===================== 工事固有の知識 ===================== */
@@ -1630,26 +1632,32 @@ function visHTML(){
 }
 function printDocs(kinds){
   let h="";for(const k of kinds){if(k==="nippo")h+=nippoHTML(CUR);if(k==="ky")h+=kyHTML(CUR);if(k==="insp")h+=insps().map(inspHTML).join("");if(k.startsWith("insp:")){const e=insps()[+k.slice(5)];if(e)h+=inspHTML(e)}if(k==="load")h+=loadHTML();if(k==="vis")h+=visHTML()}
-  showPreview(h);
+  const ym=CUR.slice(0,7),k0=kinds[0],e0=k0.startsWith("insp:")?insps()[+k0.slice(5)]:null;
+  showPreview(h,k0==="nippo"?"日報_"+CUR:k0==="ky"?"KY_"+CUR:k0==="load"?"積載管理表_"+ym:k0==="vis"?"積載確認表_"+ym:"点検表_"+(e0?e0.name+"_":"")+ym);
 }
 function printMonth(kind){
   const d=parse(CUR);const ks=Object.keys(DB.days).filter(ds=>{const x=parse(ds);return x.getFullYear()===d.getFullYear()&&x.getMonth()===d.getMonth()}).sort();
   if(!ks.length){toast("今月のデータがありません");return}
-  showPreview(ks.map(ds=>kind==="nippo"?nippoHTML(ds):kyHTML(ds)).join(""));
+  showPreview(ks.map(ds=>kind==="nippo"?nippoHTML(ds):kyHTML(ds)).join(""),(kind==="nippo"?"日報":"KY")+"_"+CUR.slice(0,7)+"_月まとめ");
 }
 /* 印刷プレビュー：画面で確認してから印刷/PDF */
 let PVZ=0;
 function pvFit(){const b=$("pvBody");const w=b.clientWidth-20;const mm=297*96/25.4;return Math.min(1,w/mm)}
 function pvZoom(){const z=PVZ||pvFit();for(const el of $("pvBody").querySelectorAll(".sheet")){el.style.transform="scale("+z+")";const w=el.parentNode;w.style.width=el.offsetWidth*z+"px";w.style.height=el.offsetHeight*z+"px"}}
-function showPreview(h){
+// PDFのファイル名は画面のタイトルから付くので、プレビュー中だけ「日報_日付」などに変える
+const APP_TITLE=document.title;let PVNAME="";
+function pvMsg(t,done){const m=$("pvM");m.textContent=t;m.classList.toggle("done",!!done)}
+addEventListener("afterprint",()=>{if($("pv").classList.contains("on"))pvMsg("印刷画面を閉じました。PDFで保存した場合のファイル名は「"+PVNAME+".pdf」です",true)});
+function showPreview(h,name){
   $("print").innerHTML=h;
   if(!h){toast("印刷する内容がありません");return}
   const t=document.createElement("div");t.innerHTML=h;const pgs=[...t.children];
   $("pvBody").innerHTML=pgs.map((p,i)=>'<div class="sw"><div class="sheet">'+p.outerHTML+'</div></div>'+(pgs.length>1?'<div class="sno">'+(i+1)+' / '+pgs.length+'</div>':'')).join("");
   $("pvN").textContent="プレビュー "+pgs.length+"枚";
+  PVNAME=(name||APP_TITLE).replace(/[\\/:*?"<>|]/g,"_");document.title=PVNAME;pvMsg("PDFのファイル名："+PVNAME+".pdf");
   PVZ=0;$("pv").classList.add("on");document.body.style.overflow="hidden";pvZoom();$("pvBody").scrollTop=0;
 }
-function closePreview(){$("pv").classList.remove("on");document.body.style.overflow="";$("pvBody").innerHTML=""}
+function closePreview(){document.title=APP_TITLE;$("pv").classList.remove("on");document.body.style.overflow="";$("pvBody").innerHTML=""}
 $("pvClose").onclick=closePreview;
 $("pvPrint").onclick=()=>window.print();
 $("pvIn").onclick=()=>{PVZ=Math.min(1.5,(PVZ||pvFit())*1.25);pvZoom()};

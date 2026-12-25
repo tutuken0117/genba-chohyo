@@ -322,7 +322,7 @@ details.more>summary::before{content:"▶ "}details.more[open]>summary::before{c
     </div>
     <div class="note" style="margin-top:6px">保存ボタンはありません。入力するたびにこの端末（ブラウザ）へ自動で保存され、画面右上に「✓ 保存しました」と時刻が出ます。機種変更やPCで使うときは、バックアップを書き出して読み込んでください。</div>
   </div>
-  <div class="note" style="text-align:center;margin:10px 0">アプリの版：2026.12.25-14　<button class="btn s" id="reloadApp">最新版を読み込む</button></div>
+  <div class="note" style="text-align:center;margin:10px 0">アプリの版：2026.12.25-15　<button class="btn s" id="reloadApp">最新版を読み込む</button></div>
 </section>
 </main>
 
@@ -1711,7 +1711,7 @@ function pvZoom(){const z=PVZ||pvFit();for(const el of $("pvBody").querySelector
 const APP_TITLE=document.title;let PVNAME="";
 function pvMsg(t,done){const m=$("pvM");m.textContent=t;m.classList.toggle("done",!!done);
   // 保存先（OneDrive）のフォルダを書類ごとに開く。リンクは設定に貼ったもの（公開リポジトリなのでコードには書かない）
-  const n=["日報","KY","点検表","積載"].findIndex(x=>PVNAME.startsWith(x)),L=(DB.set.links||"").split(/\s+/).filter(x=>/^https:\/\//.test(x)),k=OD.rt&&OD.dir&&OD.dir[["nippo","ky","insp","load"][n]],u=k?k.url:L[n]||"";
+  const n=["日報","KY","点検表","積載"].findIndex(x=>PVNAME.startsWith(x)),L=(DB.set.links||"").split(/\s+/).filter(x=>/^https:\/\//.test(x)),k=OD.rt&&odSame()&&OD.dir[["nippo","ky","insp","load"][n]],u=k?k.url:L[n]||"";
   if(!OD.rt){const g=document.createElement("a");g.id="pvOd";g.href="#";g.textContent="OneDriveにつなぐ";g.onclick=e=>{e.preventDefault();odGo({re:PVRE,date:CUR})};m.append(" ",g)}
   if(u){const a=document.createElement("a");a.id="pvFiles";a.href=u;a.target="_blank";a.rel="noopener";a.textContent="保存先を開く";m.append(" ",a)}}
 addEventListener("afterprint",()=>{if($("pv").classList.contains("on"))pvMsg("印刷画面を閉じました")});
@@ -1764,10 +1764,13 @@ async function odKids(id){let a=[],u="items/"+id+"/children?$select=id,name,webU
 // 選んだ場所の中から、書類ごとのフォルダを名前で見分ける。無い書類は選んだ場所そのものに入れる
 async function odSet(it){
   const k=await odKids(it.id),f=(...rs)=>{for(const r of rs){const x=k.find(y=>r.test(y.name));if(x)return {id:x.id,name:x.name,url:x.webUrl}}return {id:it.id,name:it.name,url:it.webUrl}};
-  OD.dir={name:it.name,nippo:f(/作業日報/,/日報/),ky:f(/KY|ＫＹ/i),insp:f(/点検/),load:f(/積載/)};odKeep();return OD.dir;
+  OD.dir={proj:odProj(),name:it.name,nippo:f(/作業日報/,/日報/),ky:f(/KY|ＫＹ/i),insp:f(/点検/),load:f(/積載/)};odKeep();return OD.dir;
 }
+// 保存先は工事名とセットで覚える。工事名が変わったら前の現場のフォルダには入れず、選び直してもらう
+const odProj=()=>(DB.set.project||"").replace(/\s/g,""),odSame=()=>!!OD.dir&&OD.dir.proj===odProj();
 async function odDir(){
-  if(OD.dir)return OD.dir;
+  if(odSame())return OD.dir;
+  if(OD.dir||!/筒賀川.*河川維持修繕/.test(odProj()))return odPick();
   try{return await odSet(await odApi("root:/"+OD_DIR0.split("/").map(encodeURIComponent).join("/")+"?$select=id,name,webUrl"))}catch(e){if(e.status!==404)throw e}
   return odPick();
 }
@@ -1775,10 +1778,11 @@ async function odDir(){
 function odPick(){return new Promise((ok,ng)=>{
   const w=document.createElement("div");w.id="odp";document.body.appendChild(w);const st=[{id:"root",name:"OneDrive"}];
   const end=(f,v)=>{w.remove();f(v)};
-  const show=async()=>{const c=st[st.length-1];w.innerHTML='<div class="edb"><b>保存先のフォルダを選ぶ</b><div class="note">'+esc(st.map(x=>x.name).join(" › "))+'</div><div id="odl">読み込み中…</div></div>';
+  const show=async()=>{const c=st[st.length-1];w.innerHTML='<div class="edb"><b>'+(OD.dir&&!odSame()?'工事名が変わりました。保存先を選んでください':'保存先のフォルダを選ぶ')+'</b><div class="note">'+esc(st.map(x=>x.name).join(" › "))+'</div><div id="odl">読み込み中…</div></div>';
     try{const k=await odKids(c.id);const l=w.querySelector("#odl");l.innerHTML="";
       const B=(t,fn,go)=>{const b=document.createElement("button");b.className="btn"+(go?" go":"");b.style.cssText="display:block;width:100%;margin:6px 0;text-align:left";b.textContent=t;b.onclick=fn;l.append(b)};
       if(st.length>1){B("✓ ここにする（"+c.name+"）",async()=>{try{end(ok,await odSet(c))}catch(e){end(ng,e)}},true);B("← 戻る",()=>{st.pop();show()})}
+      if(st.length===1&&OD.dir&&!odSame())B("今までと同じ場所（"+OD.dir.name+"）",()=>{OD.dir.proj=odProj();odKeep();end(ok,OD.dir)});
       k.forEach(x=>B("📁 "+x.name,()=>{st.push(x);show()}));B("やめる",()=>{const e=new Error("保存をやめました");e.stop=true;end(ng,e)})
     }catch(e){end(ng,e)}};
   show()})}
@@ -1818,7 +1822,7 @@ async function odBack(){
   if(g.pend&&g.pend.re){CUR=g.pend.date;renderAll();const [k,v]=g.pend.re;k==="d"?printDocs(v):printMonth(v);savePdf()}
 }
 function odView(){const e=$("odSt");if(!e)return;const on=!!OD.rt;
-  e.textContent=!on?"つながっていません":"つながっています"+(OD.dir?"（保存先：「"+OD.dir.name+"」の中の "+uniq(["nippo","ky","insp","load"].map(k=>OD.dir[k].name)).join("・")+"）":"");
+  e.textContent=!on?"つながっていません":"つながっています"+(OD.dir&&!odSame()?"（工事名が変わったので、次の保存のときに保存先を選びます）":OD.dir?"（保存先：「"+OD.dir.name+"」の中の "+uniq(["nippo","ky","insp","load"].map(k=>OD.dir[k].name)).join("・")+"）":"");
   $("odOn").style.display=on?"none":"";$("odCh").style.display=$("odOff").style.display=on?"":"none"}
 $("odOn").onclick=()=>odGo();
 $("odCh").onclick=()=>odPick().then(()=>toast("保存先を変えました")).catch(e=>{if(e.login)odGo();else if(!e.stop)alert(e.message)});
@@ -1943,7 +1947,7 @@ function openCard(card,open){
 })();
 
 /* ===================== 起動 ===================== */
-day();renderAll();odView();odBack();
+day();renderAll();if(OD.dir&&OD.dir.proj===undefined){OD.dir.proj=odProj();odKeep()}odView();odBack();
 </script>
 </body>
 </html>

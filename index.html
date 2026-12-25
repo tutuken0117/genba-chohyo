@@ -317,7 +317,7 @@ details.more>summary::before{content:"▶ "}details.more[open]>summary::before{c
     </div>
     <div class="note" style="margin-top:6px">保存ボタンはありません。入力するたびにこの端末（ブラウザ）へ自動で保存され、画面右上に「✓ 保存しました」と時刻が出ます。機種変更やPCで使うときは、バックアップを書き出して読み込んでください。</div>
   </div>
-  <div class="note" style="text-align:center;margin:10px 0">アプリの版：2026.12.25-3　<button class="btn s" id="reloadApp">最新版を読み込む</button></div>
+  <div class="note" style="text-align:center;margin:10px 0">アプリの版：2026.12.25-4　<button class="btn s" id="reloadApp">最新版を読み込む</button></div>
 </section>
 </main>
 
@@ -1654,11 +1654,12 @@ function showPreview(h,name){
   if(!h){toast("印刷する内容がありません");return}
   const t=document.createElement("div");t.innerHTML=h;const pgs=[...t.children];
   $("pvBody").innerHTML=pgs.map((p,i)=>'<div class="sw"><div class="sheet">'+p.outerHTML+'</div></div>'+(pgs.length>1?'<div class="sno">'+(i+1)+' / '+pgs.length+'</div>':'')).join("");
-  $("pvN").textContent=pgs.length+"枚";PDFREADY=null;
+  $("pvN").textContent=pgs.length+"枚";PDFREADY=null;PDFJOB=null;
   PVNAME=(name||APP_TITLE).replace(/[\\/:*?"<>|]/g,"_");document.title=PVNAME;pvMsg("「PDF保存」を押すと "+PVNAME+".pdf で保存します");
   PVZ=0;$("pv").classList.add("on");document.body.style.overflow="hidden";pvZoom();$("pvBody").scrollTop=0;
+  if(IS_IOS)makePdf().catch(()=>{});
 }
-function closePreview(){document.title=APP_TITLE;$("pv").classList.remove("on");document.body.style.overflow="";$("pvBody").innerHTML=""}
+function closePreview(){PDFREADY=null;PDFJOB=null;document.title=APP_TITLE;$("pv").classList.remove("on");document.body.style.overflow="";$("pvBody").innerHTML=""}
 $("pvClose").onclick=closePreview;
 $("pvPrint").onclick=()=>{pvMsg("印刷画面が出ないときは「PDF保存」を押し、できたPDFを開いて印刷してください");setTimeout(()=>window.print(),50)};
 /* ---- PDFを直接保存（印刷画面を使わない）：様式を画像にしてA4横のPDFを組み立てる ---- */
@@ -1677,6 +1678,39 @@ async function pgJpeg(sheet,dpi){
   const b=await new Promise((ok,ng)=>cv.toBlob(v=>v?ok(v):ng(new Error("画像にできません")),"image/jpeg",.93));
   const r={w:cv.width,h:cv.height,d:new Uint8Array(await b.arrayBuffer())};cv.width=cv.height=0;return r;
 }
+// iPhone用：Safariは画像化（foreignObject）で印影がずれたり失敗したりするため、画面の様式の線と文字を1つずつ描き写す
+async function pgDraw(sheet,dpi){
+  const W=297*96/25.4,H=210*96/25.4,k=dpi/96,S=sheet.getBoundingClientRect(),z=S.width/sheet.offsetWidth;
+  const h=Math.max(H,sheet.offsetHeight),fit=Math.min(1,H/h);
+  const cv=document.createElement("canvas");cv.width=Math.round(W*k);cv.height=Math.round(H*k);const x=cv.getContext("2d");
+  x.fillStyle="#fff";x.fillRect(0,0,cv.width,cv.height);x.setTransform(k*fit,0,0,k*fit,(cv.width-cv.width*fit)/2,0);
+  const box=r=>({l:(r.left-S.left)/z,t:(r.top-S.top)/z,w:r.width/z,h:r.height/z});
+  const texts=[],rg=document.createRange();
+  const walk=el=>{
+    const cs=getComputedStyle(el);if(cs.display==="none"||cs.visibility==="hidden")return;
+    if(el!==sheet){const b=box(el.getBoundingClientRect());
+      if(!/^(transparent|rgba\(0, 0, 0, 0\))$/.test(cs.backgroundColor)){x.fillStyle=cs.backgroundColor;x.fillRect(b.l,b.t,b.w,b.h)}
+      const cell=/^T[DH]$/.test(el.tagName);
+      if(el.classList.contains("stamp")){const lw=parseFloat(cs.borderTopWidth),r=el.offsetWidth/2-lw/2;x.strokeStyle=cs.borderTopColor;x.lineWidth=lw;x.beginPath();x.arc(b.l+b.w/2,b.t+b.h/2,r,0,Math.PI*2);x.stroke()}
+      else for(const [sd,x1,y1,x2,y2,dx,dy] of [["Top",0,0,1,0,0,1],["Bottom",0,1,1,1,0,-1],["Left",0,0,0,1,1,0],["Right",1,0,1,1,-1,0]]){
+        const w=parseFloat(cs["border"+sd+"Width"]);if(!w||/none|hidden/.test(cs["border"+sd+"Style"]))continue;const o=cell?0:w/2;
+        x.strokeStyle=cs["border"+sd+"Color"];x.lineWidth=w;x.lineCap="square";x.beginPath();x.moveTo(b.l+b.w*x1+dx*o,b.t+b.h*y1+dy*o);x.lineTo(b.l+b.w*x2+dx*o,b.t+b.h*y2+dy*o);x.stroke()}
+    }
+    for(const n of el.childNodes){if(n.nodeType===1)walk(n);else if(n.nodeType===3&&n.data.trim())texts.push([n,cs,!!el.closest(".stamp")])}
+  };
+  walk(sheet);
+  for(const [n,cs,st] of texts){
+    x.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;x.fillStyle=cs.color;x.textBaseline="alphabetic";
+    const m0=x.measureText("国"),A=m0.fontBoundingBoxAscent||parseFloat(cs.fontSize)*.88,D=m0.fontBoundingBoxDescent||parseFloat(cs.fontSize)*.12,vert=/^vertical/.test(cs.writingMode);
+    let i=0;for(const ch of n.data){const j=i;i+=ch.length;if(!ch.trim())continue;
+      rg.setStart(n,j);rg.setEnd(n,i);const q=rg.getClientRects(),r0=q[q.length-1];if(!r0||!r0.width)continue;const b=box(r0),cy=b.t+b.h/2;
+      if(st){const m=x.measureText(ch).width;x.save();x.translate(b.l+b.w/2,cy);x.scale(b.w/m,1);x.fillText(ch,-m/2,(A-D)/2);x.restore()}
+      else if(vert){const m=x.measureText(ch).width,ls=parseFloat(cs.letterSpacing)||0;x.save();x.translate(b.l+b.w/2,b.t+(b.h-ls)/2);if(ch==="ー")x.rotate(Math.PI/2);x.fillText(ch,-m/2,(A-D)/2);x.restore()}
+      else x.fillText(ch,b.l,cy+(A-D)/2)}
+  }
+  const b=await new Promise((ok,ng)=>cv.toBlob(v=>v?ok(v):ng(new Error("画像にできません")),"image/jpeg",.93));
+  const r={w:cv.width,h:cv.height,d:new Uint8Array(await b.arrayBuffer())};cv.width=cv.height=0;return r;
+}
 function buildPdf(im){
   const enc=new TextEncoder(),out=[],off=[];let n=0;const put=v=>{const u=typeof v==="string"?enc.encode(v):v;out.push(u);n+=u.length};
   const obj=(i,...v)=>{off[i]=n;put(i+" 0 obj\n");v.forEach(put);put("\nendobj\n")};
@@ -1691,12 +1725,19 @@ function buildPdf(im){
   put(`trailer\n<</Size ${N}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
   return new Blob(out,{type:"application/pdf"});
 }
+// iPhoneは「押した瞬間」にしか共有画面を出せないので、プレビューを開いた時点でPDFを作っておく
+let PDFJOB=null;
+function makePdf(){
+  if(PDFJOB)return PDFJOB;const me=PDFJOB=(async()=>{
+    const sh=[...$("pvBody").querySelectorAll(".sheet")],im=[];
+    for(const el of sh){await new Promise(r=>setTimeout(r,0));if(PDFJOB!==me||!el.isConnected)throw new Error("中止");im.push(await (IS_IOS?pgDraw:pgJpeg)(el,sh.length>6?200:250))}
+    const pdf=buildPdf(im);if(PDFJOB===me)PDFREADY=pdf;return pdf})();
+  me.catch(()=>{if(PDFJOB===me)PDFJOB=null});return me;
+}
 async function savePdf(){
   if(PDFBUSY)return;PDFBUSY=true;const name=PVNAME+".pdf";
   try{
-    if(!PDFREADY){const sh=[...$("pvBody").querySelectorAll(".sheet")],im=[];
-      for(let i=0;i<sh.length;i++){pvMsg("PDFを作っています… "+(i+1)+" / "+sh.length+"枚");await new Promise(r=>setTimeout(r,0));if(!$("pv").classList.contains("on"))return;im.push(await pgJpeg(sh[i],sh.length>6?200:250))}
-      PDFREADY=buildPdf(im)}
+    if(!PDFREADY){pvMsg("PDFを作っています…");await makePdf()}
     const file=new File([PDFREADY],name,{type:"application/pdf"});
     if(IS_IOS&&navigator.canShare&&navigator.canShare({files:[file]})){
       pvMsg("出てきた画面で「“ファイル”に保存」を選んでください");

@@ -319,7 +319,7 @@ details.more>summary::before{content:"▶ "}details.more[open]>summary::before{c
     </div>
     <div class="note" style="margin-top:6px">保存ボタンはありません。入力するたびにこの端末（ブラウザ）へ自動で保存され、画面右上に「✓ 保存しました」と時刻が出ます。機種変更やPCで使うときは、バックアップを書き出して読み込んでください。</div>
   </div>
-  <div class="note" style="text-align:center;margin:10px 0">アプリの版：2026.12.25-8　<button class="btn s" id="reloadApp">最新版を読み込む</button></div>
+  <div class="note" style="text-align:center;margin:10px 0">アプリの版：2026.12.25-9　<button class="btn s" id="reloadApp">最新版を読み込む</button></div>
 </section>
 </main>
 
@@ -663,7 +663,7 @@ const KW = [
   ins:["法面の昇降は決められた通路を使い、手に物を持たないこと","法面上で作業するときは親綱・安全帯を使用すること","法面の浮石を先に取り除いてから作業すること","法肩に資材を置かないこと"],
   P:[["法面で足を滑らせて転落する","親綱・安全帯を使い、足場を確保する"],["浮石が転がり落ちて当たる","浮石を先に取り除き、下に人を入れない"],["法面の昇降時に手に物を持って転倒する","昇降は通路を使い、両手を空ける"],["法肩に置いた資材が落ちて当たる","資材は法肩から離して置く"]],
   goal:["親綱使用 ヨシ！","浮石除去 ヨシ！","両手を空けて昇降 ヨシ！"]},
- {k:["撤去","解体","取壊","取り壊","はつり","斫り","ブレーカ","破砕","取外"],x:["型枠撤去","型枠解体","足場解体","足場撤去","規制撤去","規制解除","支保工解体"],tg:["heavy","haul"],mat:"",
+ {k:["撤去","解体","取壊","取り壊","はつり","斫り","ブレーカ","破砕","取外"],x:["看板撤去","看板の撤去","型枠撤去","型枠解体","足場解体","足場撤去","規制撤去","規制解除","支保工解体"],tg:["heavy","haul"],mat:"",
   ins:["撤去は計画した順序で行い、構造物の倒れる方向に人を入れないこと","ブレーカ・はつり作業では保護めがね・耳栓を着用すること","撤去した資材は所定の場所に整理して置くこと","重機の作業範囲に立ち入らないこと","撤去物の積込みは積載量を守り、荷崩れしないよう固定すること"],
   P:[["撤去中の構造物が倒れて当たる","倒れる方向を確認し、人を近づけない"],["はつりの破片が目に入る","保護めがねを着用し、周りに人を入れない"],["重機で撤去中に作業員と接触する","重機の作業範囲を立入禁止にし、合図者を置く"],["撤去材のとがった部分で手を切る","革手袋を着用し、とがった部分に注意して運ぶ"]],
   goal:["作業範囲立入禁止 ヨシ！","保護めがね着用 ヨシ！","整理整頓 ヨシ！"]},
@@ -675,6 +675,10 @@ const KW = [
   ins:["交通誘導員を配置し、規制範囲の中で作業すること","支柱・ビームの運搬は合図をして2人で行うこと","作業員は反射ベストを着用し、規制外に出ないこと","支柱の建込み位置は埋設物の有無を確認してから作業すること","ボルトの締付けは規定どおり行い、締め忘れがないか確認すること"],
   P:[["ビームを運ぶ際に手指を挟む","2人で合図をして運び、置く時は声を掛ける"],["規制外にはみ出して通行車両と接触する","規制内で作業し、車両に背を向けない"],["支柱の打込み時に手元を打つ","打込み中は支柱から手を離し、合図で打つ"],["埋設物を傷つける","事前に埋設物を確認し、位置を表示する"]],
   goal:["規制内作業 ヨシ！","反射ベスト着用 ヨシ！","2人作業 ヨシ！"]},
+ {k:["看板","掲示板","標示板","標示施設","バリケード","カラーコーン"],tg:[],mat:"工事看板、単管、番線",
+  ins:["看板は風で倒れないよう、控えや土のう等で確実に固定すること","看板は歩行者・通行車両の妨げにならず、見通しを悪くしない位置に設置すること","道路際で作業するときは反射ベストを着用し、通行車両に背を向けないこと","支柱・杭を打ち込む前に、埋設物の有無を確認すること","ハンマー・番線カッター等の工具は点検し、手元に注意して使用すること","看板の角や単管の切断面で手を切らないよう、革手袋を着用すること","強風時は看板があおられて危険なため、作業を中止すること","設置後は固定のゆるみ・ぐらつきと表示内容を確認すること","脚立を使用するときは水平な場所に据え、天板に乗らないこと"],
+  P:[["看板が風にあおられて倒れ、体に当たる","風の強さを確認し、控えや土のうで固定してから手を離す"],["支柱を打ち込む際にハンマーで手を打つ","手元を見て打ち、支柱を持つ手はハンマーから離す"],["道路際での作業中に通行車両と接触する","反射ベストを着用し、車道に出ず車両の方を向いて作業する"],["看板の角や番線の先で手を切る","革手袋を着用し、番線の先は折り曲げておく"],["看板や単管を車から降ろす際に足に落とす","安全靴を履き、足元を片付けて一つずつ降ろす"],["脚立から足を踏み外して転落する","水平な場所に据え、天板に乗らず身を乗り出さない"]],
+  goal:["看板の固定確認 ヨシ！","通行車両確認 ヨシ！","手元注意 ヨシ！"]},
  {k:["規制","交通誘導","誘導員","片側交互","通行止","道路","国道","県道","市道","町道","路面","路上","標識","区画線"],x:["工事用道路","重機誘導","仮設道路"],tg:["road"],mat:"規制材（標識・カラーコーン）",
   ins:["交通誘導員を配置し、規制範囲の中で作業すること","規制材（標識・カラーコーン）は作業前に設置状況を確認すること","規制の設置・撤去は車両の流れを確認し、通行車両に背を向けないこと","作業員は反射ベストを着用すること","作業終了時は、規制を解除する前に路面に資材・工具・コーン等が残っていないか確認すること"],
   P:[["規制外にはみ出して通行車両と接触する","規制内で作業し、車両に背を向けない"],["規制材の設置中に通行車両にはねられる","車両の流れを確認し、誘導員の合図で設置する"],["一般車両が規制内に進入する","標識・コーンを確実に並べ、誘導員が監視する"],["夜間・薄暮時に作業員が見えにくい","反射ベストを着用し、照明を確保する"]],
@@ -873,7 +877,7 @@ const WEATHERS = ["晴","曇","雨","雪","晴時々曇","曇時々晴","曇時�
 function wKey(w){w=w||"";return /雪/.test(w)?"雪":/雨/.test(w)?"雨":""}
 function wAdd(w){return WEATHER_ADD[wKey(w)]||null}
 // 天候の注意は、その作業に関係するものだけ使う（例：交通誘導に河川水位の注意は出さない）。班ごとにずらす
-function wIns(w,ds,tg,k){const a=(WEATHER_INS[wKey(w)]||[]).filter(([t,r])=>!r||r.split("|").some(x=>(tg||[]).includes(x))).map(x=>x[0]);return a.length?rot(a,dayNo(ds)+(k||0))[0]:""}
+function wIns(w,ds,tg,k,lv){const a=(WEATHER_INS[wKey(w)]||[]).filter(([t])=>!lv||!SOLO_X[lv].test(t)).filter(([t,r])=>!r||r.split("|").some(x=>(tg||[]).includes(x))).map(x=>x[0]);return a.length?rot(a,dayNo(ds)+(k||0))[0]:""}
 
 const CHECKS = {
   L:[["一般状況",["整理整頓、清掃状況","保護具及び服装","作業員の適正配置状況",""]],
@@ -911,6 +915,7 @@ const COORD_TAG = {
   elec:"電気機器は始業前に接地と漏電遮断器の作動を確認すること",
   heat:"火気の使用場所には消火器を置き、終業時に火の始末を確認すること"
 };
+const COORD_SOLO = "足元と周囲の状況を確認し、無理のない手順で作業すること";
 const COORD_NONE = "足元と周囲の状況を確認し、各自の作業範囲を守って作業すること";
 const COORD_MULTI = "複数の作業を同時に行うため、作業前に互いの作業範囲と手順を確認すること";
 // 休日：筒賀建設㈱ 年間休日カレンダー（R8.4.1～R9.3.31）の赤字の日。設定の「休日カレンダー」で画面から直せる（DB.set.holidays）
@@ -1068,7 +1073,7 @@ function lastBy(m){const ks=Object.keys(DB.days).filter(k=>k<CUR).sort().reverse
 function setBy(D,m){D.jukiBy2=D.jukiBy2||{};if(!D.jukiBy2[m])D.jukiBy2[m]=lastBy(m)||""}
 // 巡視チェックを作業に合わせて付ける（×は残す）。対象外の分類は備考用に返す
 function applyChecks(D){
-  const ap=ckApplicable(D.works);
+  const ap=ckApplicable(D.works);if(dayN1(D))[...ap].forEach(k=>{if(/誘導員|監視員|玉掛作業責任者|上下作業/.test(k))ap.delete(k)});
   allItems().forEach(k=>{if(D.checks[k]==="×")return;D.checks[k]=ap.has(k)?"○":""});
   const na=[];for(const side of ["L","R"])for(const [g,its] of CHECKS[side])if(!its.filter(Boolean).some(t=>ap.has(g+"|"+t)))na.push(g);
   return na;
@@ -1231,7 +1236,20 @@ function kyAsk(D){
 }
 function kyCountMsg(D){const n=kyGroups(D).length;return n>1?"（KY "+n+"枚）":""}
 // 安全衛生指示事項：1～2個。作業が1つ＝一番大事な1つ＋日替わり1つ、複数＝各作業の一番大事なもの2つ。雨・雪の日は2つ目を天候の注意にする
-function insFor(W,D,k){const ins=dayInsAll(W,CUR);const wi=wIns(D.weather,CUR,uniq(W.flatMap(w=>w.tg||[])),k);return (wi?ins.slice(0,1).concat(wi):ins).join("\n")}
+/* ---- 一人作業の日：複数人が前提の文（全員・合図・声掛け・誘導員・2人で など）は出さない ----
+   段階 2＝その日の現場が1人だけ、1＝その班は1人だが他の班がいる、0＝複数または人数未入力 */
+const SOLO_X=[null,/全員|[2２二]人|人以上/,/全員|[2２二]人|人以上|合図|声|互いの|各自|誘導員|誘導時|監視員|作業員|運転手|操作者|オペレーター|作業主任者|複数の作業を同時/];
+const SOLO_T={ins:["作業前に作業手順と危険箇所を確認すること","重い物は無理に持たず、台車や機械を使うこと","携帯電話を身につけ、緊急時にすぐ連絡できるようにすること","保護帽・安全靴など保護具を正しく着用すること","作業場所を整理整頓し、通路を確保すること"],
+  P:[["重い物を一人で持ち上げて腰を痛める","無理に持たず、台車や機械を使う"],["足元の段差や資材につまずいて転倒する","通路を整理し、足元を確認して歩く"],["一人作業中にけがをして発見が遅れる","携帯電話を身につけ、無理な作業をしない"],["工具の取扱いを誤ってけがをする","工具を点検し、正しい使い方で扱う"]],
+  goal:["足元確認 ヨシ！","無理をしない ヨシ！","保護具着用 ヨシ！"]};
+function dayN1(D){const a=D.crews.filter((c,i)=>i===0||c.co||c.work||c.n);return a.every(c=>+c.n>0)&&a.reduce((s,c)=>s+ +c.n,0)===1}
+function soloLv(D,ns){return dayN1(D)?2:ns!=null&&+ns===1?1:0}
+function soloSig(D){return D.crews.map(c=>soloLv(D,c.n)).join("").replace(/0+$/,"")}
+function soloT(w,lv){if(!lv)return w;const ok=t=>!SOLO_X[lv].test(t||"");
+  const ins=w.ins.filter(ok),P=w.hz.map((h,i)=>[h,w.ac[i]||""]).filter(p=>ok(p[0])&&ok(p[1])),goal=[].concat(w.goal||[]).filter(ok);
+  SOLO_T.ins.forEach(t=>{if(ins.length<5&&!ins.some(o=>similar(o,t)))ins.push(t)});SOLO_T.P.forEach(p=>{if(P.length<4&&!P.some(o=>similar(o[0],p[0])))P.push(p)});SOLO_T.goal.forEach(t=>{if(goal.length<3&&!goal.includes(t))goal.push(t)});
+  return {...w,ins,hz:P.map(p=>p[0]),ac:P.map(p=>p[1]),goal}}
+function insFor(W,D,k){const lv=soloLv(D,(D.crews[k]||{}).n);W=W.map(w=>soloT(w,lv));const ins=dayInsAll(W,CUR);const wi=wIns(D.weather,CUR,uniq(W.flatMap(w=>w.tg||[])),k,lv);return (wi?ins.slice(0,1).concat(wi):ins).join("\n")}
 // 選んだ作業から、指示事項・資材・連絡調整・巡視チェック・KYを作る（作業内容を変えたときも呼ぶ）
 function fillFromWorks(D){
   D.works=uniq(D.works);
@@ -1244,9 +1262,11 @@ function fillFromWorks(D){
   // 2班目以降で作業内容が空欄の行は、指示事項も空欄にする（作業内容を消したら指示事項も消える）
   D.crews.forEach((cr,i)=>{const own=workTokens(cr.work).map(tpl);const cw=own.length?own:(i===0?W:[]);if(cw.length)cr.ins=insFor(cw,D,i);else if(i>0)cr.ins=""});
   D.materials=uniq(W.map(w=>w.mat).join("、").split("、")).join("、");
-  const co=[];if(D.works.length>1)co.push(COORD_MULTI);
+  D.soloSig=soloSig(D);const lv=soloLv(D);
+  let co=[];if(D.works.length>1)co.push(COORD_MULTI);
   ["river","conc","lift","heavy","road","heat","elec"].forEach(t=>{if(tg.includes(t))co.push(COORD_TAG[t])});
-  D.coord=(co.length?co.slice(0,4):[COORD_NONE]).join("\n");
+  if(lv)co=co.filter(t=>!SOLO_X[lv].test(t));
+  D.coord=(co.length?co.slice(0,4):[lv?COORD_SOLO:COORD_NONE]).join("\n");
   if(!D.hours.length)D.hours=[10,15];
   setNaRemark(D,applyChecks(D));
   kyFromDay();
@@ -1302,8 +1322,9 @@ function kyFromDay(ws,key){
   if(ws){kySheet(D,key||0,ws,false);kyMeta(D);return}
   kyGroups(D).forEach(G=>kySheet(D,G.key,G.works,true));kyMeta(D);
 }
+function kyLv(D,key){const G=kyGroups(D).find(g=>g.key===key);return soloLv(D,G?G.idx.reduce((s,i)=>s+(+D.crews[i].n||0),0):null)}
 function kySheet(D,key,ws,setWork){
-  const K=kyOf(D,key);const W=(ws||D.works).map(tpl);const wa=wAdd(D.weather);
+  const K=kyOf(D,key);const lv=kyLv(D,key);const W=(ws||D.works).map(tpl).map(w=>soloT(w,lv));const wa=wAdd(D.weather);
   if(setWork)K.work=ws?ws.join("、"):(D.crews.map(c=>c.work).filter(Boolean).join("、")||D.works.join("、"));
   // 危険のポイントと対策は同じ番号どうしが対応しているので、組のまま拾う
   const P=W.map(w=>dayPairs(w,CUR));const pairs=[];const m=Math.max(0,...P.map(x=>x.length));
@@ -1396,6 +1417,7 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("change",e=>{
   const t=e.target;
+  if(t.dataset.c!==undefined&&t.dataset.f==="n"){const D=day();if(D.works.length&&(D.soloSig||"")!==soloSig(D))fillFromWorks(D);else kyMeta(D);save();renderAll();return}
   if(t.dataset.c!==undefined&&t.dataset.f==="work"){const D=day();syncWorks(D);fillFromWorks(D);save();renderAll();return}
   if(t.dataset.ipname!==undefined){const e=insps()[+t.dataset.ipname],from=e.name,to=t.value.trim();if(!to||to===from){t.value=from;return}
     if(insps().some(x=>x.name===to)){toast("同じ名前があります");t.value=from;return}
@@ -1435,16 +1457,17 @@ addEventListener("resize",()=>{["lvNippo","lvKy"].forEach(id=>lvScale($(id)))});
 // 作業内容（「、」区切り）のうち工種リストにあるもの
 function workTokens(v){return (v||"").split(/[、,，]/).map(x=>x.trim()).filter(Boolean)}
 function syncWorks(D){const all=uniq(D.crews.flatMap(c=>workTokens(c.work)));addExtras(all);D.works=all}
-function crewW(D,i){const t=workTokens((D.crews[i]||{}).work);return (t.length?t:D.works).map(tpl)}
+function crewW(D,i){const t=workTokens((D.crews[i]||{}).work);return (t.length?t:D.works).map(tpl).map(w=>soloT(w,soloLv(D,(D.crews[i]||{}).n)))}
 function edSpec(k){
   const D=day(),p=k.split(":");let W=D.works.map(tpl);const wa=wAdd(D.weather);
   const kk=/^k\d*$/.test(p[0])?kyKeyOf(p[0]):0,K=kyOf(D,kk);
   if(kk||kySplitOn(D)){const t=workTokens(K.work);if(/^k\d*$/.test(p[0])&&t.length)W=t.map(tpl)}
+  if(/^k\d*$/.test(p[0])){const lv=kyLv(D,kk);W=W.map(w=>soloT(w,lv))}
   if(/^k\d+$/.test(p[0]))p[0]="k";k=p.join(":");
   const crew=i=>{while(D.crews.length<=i)D.crews.push({co:"",n:"",work:"",lead:"",ins:""});return D.crews[i]};
   if(p[0]==="c"){const i=+p[1],f=p[2],c=D.crews[i]||{};
     const base={get:()=>c[f]||"",set:v=>{const c=crew(i);c[f]=v;if(i>0&&!c.co&&!workTokens(c.work).length){c.ins="";c.lead="";c.n=""}
-      if(f==="work"){syncWorks(D);if(!fillFromWorks(D)&&i>0&&!workTokens(c.work).length)c.ins=""}else kyMeta(D)}};
+      if(f==="work"){syncWorks(D);if(!fillFromWorks(D)&&i>0&&!workTokens(c.work).length)c.ins=""}else if(f==="n"&&D.works.length&&(D.soloSig||"")!==soloSig(D))fillFromWorks(D);else kyMeta(D)}};
     if(f==="co")return {...base,title:"業者名",type:"pick",list:cos()};
     if(f==="lead")return {...base,title:"作業責任者",type:"pick",list:uniq(leads().concat(members().map(m=>m.name.split(/\s|　/)[0])))};
     if(f==="n")return {...base,title:"作業人数",type:"pick",list:[...Array(15)].map((_,j)=>String(j+1)),num:true};
@@ -1455,7 +1478,7 @@ function edSpec(k){
   const A=(title,key,sg,one)=>({title,type:"area",one,get:()=>D[key]||"",set:v=>D[key]=v,sg});
   if(k==="materials")return A("使用資材","materials",uniq(W.flatMap(w=>(w.mat||"").split("、"))),false);
   if(k==="next"){const nd=nextWorkDay(CUR);return {...A("次回の作業予定","next",[]),sgx:[{t:mdw(nd)+"（次の作業日）",f:v=>mdw(nd)+"　"+v.replace(/^\d+月\d+日（.）　?/,"")}].concat(order().map(w=>({t:w,f:v=>v?(/[）　]$/.test(v)?v+w:v+"、"+w):w})))}}
-  if(k==="coord"){const tg=tagsOf(D.works);return A("作業間の連絡調整・共通指導事項","coord",uniq([D.works.length>1?COORD_MULTI:""].concat(["river","conc","lift","heavy","road","heat","elec"].filter(t=>tg.includes(t)).map(t=>COORD_TAG[t])).concat([COORD_NONE])))}
+  if(k==="coord"){const tg=tagsOf(D.works);return A("作業間の連絡調整・共通指導事項","coord",uniq([D.works.length>1?COORD_MULTI:""].concat(["river","conc","lift","heavy","road","heat","elec"].filter(t=>tg.includes(t)).map(t=>COORD_TAG[t])).concat([COORD_SOLO,COORD_NONE])).filter(t=>!dayN1(D)||!SOLO_X[2].test(t)))}
   if(k==="tc")return {title:"指示・是正事項",type:"area",get:()=>[D.treat,D.correct].filter(Boolean).join("\n"),set:v=>{D.treat="";D.correct=v},sg:[]};
   if(k==="remarks")return A("備考","remarks",[]);
   const KA=(title,get,set,sg,extra)=>({title,type:"area",one:true,get,set,sg,...extra});

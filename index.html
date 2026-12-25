@@ -17,6 +17,7 @@ body{margin:0;font-family:-apple-system,"Hiragino Sans","Yu Gothic UI","Meiryo",
 header{position:sticky;top:0;z-index:20;background:var(--acc);color:#fff;padding:10px 12px calc(8px) 12px;padding-top:max(10px,env(safe-area-inset-top))}
 header h1{font-size:16px;margin:0 0 6px;font-weight:600;display:flex;align-items:center}
 #pvM{flex:none;background:#fff;color:#333;font-size:13px;padding:6px 12px;border-bottom:1px solid #ccc}
+#pvM a{float:right;margin-left:10px;padding:2px 0;color:var(--acc);font-weight:bold}
 #pvM.done{background:#e3f4e8;color:#1f6f3f;font-weight:bold}
 .saved{margin-left:auto;font-size:12px;font-weight:normal;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.15);transition:background .4s}
 .saved.flash{background:rgba(255,255,255,.45)}
@@ -317,7 +318,7 @@ details.more>summary::before{content:"▶ "}details.more[open]>summary::before{c
     </div>
     <div class="note" style="margin-top:6px">保存ボタンはありません。入力するたびにこの端末（ブラウザ）へ自動で保存され、画面右上に「✓ 保存しました」と時刻が出ます。機種変更やPCで使うときは、バックアップを書き出して読み込んでください。</div>
   </div>
-  <div class="note" style="text-align:center;margin:10px 0">アプリの版：2026.12.25-4　<button class="btn s" id="reloadApp">最新版を読み込む</button></div>
+  <div class="note" style="text-align:center;margin:10px 0">アプリの版：2026.12.25-5　<button class="btn s" id="reloadApp">最新版を読み込む</button></div>
 </section>
 </main>
 
@@ -1647,7 +1648,8 @@ function pvFit(){const b=$("pvBody");const w=b.clientWidth-20;const mm=297*96/25
 function pvZoom(){const z=PVZ||pvFit();for(const el of $("pvBody").querySelectorAll(".sheet")){el.style.transform="scale("+z+")";const w=el.parentNode;w.style.width=el.offsetWidth*z+"px";w.style.height=el.offsetHeight*z+"px"}}
 // PDFのファイル名は画面のタイトルから付くので、プレビュー中だけ「日報_日付」などに変える
 const APP_TITLE=document.title;let PVNAME="";
-function pvMsg(t,done){const m=$("pvM");m.textContent=t;m.classList.toggle("done",!!done)}
+function pvMsg(t,done){const m=$("pvM");m.textContent=t;m.classList.toggle("done",!!done);
+  if(IS_IOS)m.insertAdjacentHTML("beforeend",' <a href="shareddocuments://" id="pvFiles">保存先を開く</a>')} // iPhoneの「ファイル」アプリを直接開く（PCはWebからフォルダを開けない）
 addEventListener("afterprint",()=>{if($("pv").classList.contains("on"))pvMsg("印刷画面を閉じました")});
 function showPreview(h,name){
   $("print").innerHTML=h;

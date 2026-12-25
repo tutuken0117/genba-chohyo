@@ -318,7 +318,7 @@ details.more>summary::before{content:"▶ "}details.more[open]>summary::before{c
     </div>
     <div class="note" style="margin-top:6px">保存ボタンはありません。入力するたびにこの端末（ブラウザ）へ自動で保存され、画面右上に「✓ 保存しました」と時刻が出ます。機種変更やPCで使うときは、バックアップを書き出して読み込んでください。</div>
   </div>
-  <div class="note" style="text-align:center;margin:10px 0">アプリの版：2026.12.25-5　<button class="btn s" id="reloadApp">最新版を読み込む</button></div>
+  <div class="note" style="text-align:center;margin:10px 0">アプリの版：2026.12.25-6　<button class="btn s" id="reloadApp">最新版を読み込む</button></div>
 </section>
 </main>
 
@@ -1649,7 +1649,7 @@ function pvZoom(){const z=PVZ||pvFit();for(const el of $("pvBody").querySelector
 // PDFのファイル名は画面のタイトルから付くので、プレビュー中だけ「日報_日付」などに変える
 const APP_TITLE=document.title;let PVNAME="";
 function pvMsg(t,done){const m=$("pvM");m.textContent=t;m.classList.toggle("done",!!done);
-  if(IS_IOS)m.insertAdjacentHTML("beforeend",' <a href="shareddocuments://" id="pvFiles">保存先を開く</a>')} // iPhoneの「ファイル」アプリを直接開く（PCはWebからフォルダを開けない）
+  if(IS_IOS)m.insertAdjacentHTML("beforeend",' <a href="ms-onedrive://" id="pvFiles">OneDriveを開く</a>')} // 保存先はOneDrive。iPhoneのOneDriveアプリを直接開く
 addEventListener("afterprint",()=>{if($("pv").classList.contains("on"))pvMsg("印刷画面を閉じました")});
 function showPreview(h,name){
   $("print").innerHTML=h;
@@ -1742,7 +1742,7 @@ async function savePdf(){
     if(!PDFREADY){pvMsg("PDFを作っています…");await makePdf()}
     const file=new File([PDFREADY],name,{type:"application/pdf"});
     if(IS_IOS&&navigator.canShare&&navigator.canShare({files:[file]})){
-      pvMsg("出てきた画面で「“ファイル”に保存」を選んでください");
+      pvMsg("出てきた画面で「OneDrive」を選んでください");
       try{await navigator.share({files:[file]});pvMsg("✓ "+name+" を渡しました",true)}
       catch(e){pvMsg(e.name==="AbortError"?"保存をやめました。もう一度「PDF保存」で出せます":"PDFができました。もう一度「PDF保存」を押してください",e.name!=="AbortError")}
       return}
